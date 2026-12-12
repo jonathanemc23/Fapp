@@ -173,6 +173,8 @@ export const es: Record<MessageKey, string> = {
   'cat.deleteTitle': '¿Eliminar categoría?',
   'cat.deleteText': 'Solo se pueden eliminar categorías sin movimientos. Si tiene historial, desactívala.',
   'cat.deleteConfirm': 'Eliminar categoría',
+  'cat.chooseIcon': 'Cambiar ícono y color',
+  'cat.iconAndColor': 'Ícono y color',
   'cat.color': 'Color',
   'cat.icon': 'Ícono',
   'cat.sys.housing': 'Vivienda',

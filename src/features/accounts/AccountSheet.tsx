@@ -6,9 +6,8 @@ import { Field, Input, Select } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { AmountInput } from '@/components/common/AmountInput'
 import { ConfirmSheet } from '@/components/common/ConfirmSheet'
-import { IconBadge } from '@/components/common/icons'
 import { useAccounts } from '@/hooks/useData'
-import { IconColorPicker } from '@/components/common/IconColorPicker'
+import { IconColorButton } from '@/components/common/IconColorPicker'
 import { useToast } from '@/app/ToastProvider'
 import { useSettings } from '@/app/SettingsProvider'
 import { toUserMessage } from '@/db/errors'
@@ -107,7 +106,7 @@ export function AccountSheet({ open, onOpenChange, edit }: { open: boolean; onOp
       >
         <div className="space-y-4 pb-2">
           <div className="flex items-center gap-3">
-            <IconBadge icon={icon} color={color} size="lg" />
+            <IconColorButton icon={icon} color={color} onIcon={setIcon} onColor={setColor} />
             <Input aria-label={t('acc.name')} placeholder={t('acc.namePlaceholder')} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -151,7 +150,6 @@ export function AccountSheet({ open, onOpenChange, edit }: { open: boolean; onOp
           {currency !== settings.primaryCurrency && (
             <p className="text-xs text-warning">{t('acc.fxNote', { currency: settings.primaryCurrency })}</p>
           )}
-          <IconColorPicker icon={icon} color={color} onIcon={setIcon} onColor={setColor} />
           {edit && (
             <div className="flex items-center justify-between rounded-2xl bg-surface px-4 py-3">
               <div>

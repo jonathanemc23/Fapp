@@ -6,8 +6,7 @@ import { Field, Input, Select } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/segmented'
 import { Switch } from '@/components/ui/switch'
 import { ConfirmSheet } from '@/components/common/ConfirmSheet'
-import { IconBadge } from '@/components/common/icons'
-import { IconColorPicker } from '@/components/common/IconColorPicker'
+import { IconColorButton } from '@/components/common/IconColorPicker'
 import { useToast } from '@/app/ToastProvider'
 import { useCategories } from '@/hooks/useData'
 import { toUserMessage } from '@/db/errors'
@@ -107,7 +106,7 @@ export function CategorySheet({
             />
           )}
           <div className="flex items-center gap-3">
-            <IconBadge icon={icon} color={color} size="lg" />
+            <IconColorButton icon={icon} color={color} onIcon={setIcon} onColor={setColor} />
             <Input aria-label={t('cat.name')} placeholder={t('cat.namePlaceholder')} value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
           </div>
           {!hasChildren && (
@@ -131,7 +130,6 @@ export function CategorySheet({
             </Field>
           )}
           <FieldsEditor fields={fields} onChange={setFields} inherited={parent?.fields ?? []} inheritedFrom={parent ? categoryName(parent) : undefined} />
-          <IconColorPicker icon={icon} color={color} onIcon={setIcon} onColor={setColor} />
           {edit && (
             <div className="flex items-center justify-between rounded-2xl bg-surface px-4 py-3">
               <div>

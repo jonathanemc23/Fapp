@@ -367,8 +367,9 @@ export const ICON_GROUPS: Array<{ id: string; icons: string[] }> = [
 export const iconGroupLabel = (id: string) => `icons.${id}` as MessageKey
 
 export const COLORS = [
-  '#2563eb', '#0ea5e9', '#06b6d4', '#14b8a6', '#16a34a', '#65a30d', '#ca8a04', '#f97316',
-  '#ef4444', '#ec4899', '#d946ef', '#a855f7', '#6366f1', '#64748b',
+  '#ef4444', '#f43f5e', '#be185d', '#ec4899', '#d946ef', '#a855f7', '#8b5cf6', '#6366f1',
+  '#2563eb', '#0ea5e9', '#06b6d4', '#14b8a6', '#0f766e', '#10b981', '#16a34a', '#047857',
+  '#65a30d', '#ca8a04', '#f59e0b', '#f97316', '#b45309', '#a16207', '#64748b', '#94a3b8',
 ]
 
 export function IconBadge({ icon, color, size = 'md' }: { icon: string; color: string; size?: 'sm' | 'md' | 'lg' }) {

@@ -1,4 +1,8 @@
-import { COLORS, ICONS, ICON_GROUPS, iconGroupLabel } from './icons'
+import { useState } from 'react'
+import { Pencil } from 'lucide-react'
+import { Sheet } from '@/components/ui/drawer'
+import { Button } from '@/components/ui/button'
+import { COLORS, ICONS, ICON_GROUPS, IconBadge, iconGroupLabel } from './icons'
 import { cn } from '@/utils/cn'
 import { t } from '@/i18n'
 
@@ -61,5 +65,38 @@ export function IconColorPicker({
         </div>
       </div>
     </div>
+  )
+}
+
+/**
+ * The icon next to a name field. Tapping it opens the icon and color choices
+ * in their own sheet, so the form itself stays short.
+ */
+export function IconColorButton(props: { icon: string; color: string; onIcon: (v: string) => void; onColor: (v: string) => void }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-label={t('cat.chooseIcon')} className="relative shrink-0 rounded-2xl active:opacity-80">
+        <IconBadge icon={props.icon} color={props.color} size="lg" />
+        <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full border-2 border-bg bg-surface-2 text-muted">
+          <Pencil className="size-3" />
+        </span>
+      </button>
+      <Sheet
+        open={open}
+        onOpenChange={setOpen}
+        title={t('cat.iconAndColor')}
+        footer={
+          <Button size="lg" className="w-full" onClick={() => setOpen(false)}>
+            {t('fields.done')}
+          </Button>
+        }
+      >
+        <div className="mb-4 flex justify-center">
+          <IconBadge icon={props.icon} color={props.color} size="lg" />
+        </div>
+        <IconColorPicker {...props} />
+      </Sheet>
+    </>
   )
 }

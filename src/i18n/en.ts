@@ -179,6 +179,8 @@ export const en = {
   'cat.deleteTitle': 'Delete category?',
   'cat.deleteText': 'Only categories without transactions can be deleted. If it has history, deactivate it.',
   'cat.deleteConfirm': 'Delete category',
+  'cat.chooseIcon': 'Change icon and color',
+  'cat.iconAndColor': 'Icon and color',
   'cat.color': 'Color',
   'cat.icon': 'Icon',
   'cat.sys.housing': 'Housing',
