@@ -29,6 +29,7 @@ export async function buildBackup() {
       settings: await db.settings.toArray(),
       people: await db.people.toArray(),
       receivables: await db.receivables.toArray(),
+      recurring: await db.recurring.toArray(),
     },
   }))
 }

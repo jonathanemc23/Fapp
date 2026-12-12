@@ -63,7 +63,7 @@ describe('database', () => {
 
     const v3 = new FappDB(name)
     await v3.open()
-    expect(v3.verno).toBe(7)
+    expect(v3.verno).toBe(8)
     const cats = await v3.categories.toArray()
     const byId = (id: string) => cats.find((c) => c.id === id)
     expect(byId('a')).toMatchObject({ systemKey: 'food', parentId: null, name: 'Alimentación' })
@@ -247,7 +247,7 @@ describe('database', () => {
     await saveTransaction({ id: crypto.randomUUID(), type: 'income', amount: 5_000_000, accountId: acc.id, categoryId: salary.id, date: '2026-12-01' })
     const b = await buildBackup()
     expect(b.format).toBe('fapp-backup')
-    expect(b.schemaVersion).toBe(7)
+    expect(b.schemaVersion).toBe(8)
     expect(b.data.accounts).toHaveLength(1)
     expect(b.data.transactions).toHaveLength(1)
     expect(b.data.categories.filter((c) => !c.parentId)).toHaveLength(16)

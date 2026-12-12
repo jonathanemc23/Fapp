@@ -30,7 +30,7 @@ export function TransactionRow({
 }) {
   const isIncome = tx.type === 'income' || tx.type === 'refund' || tx.type === 'reimbursement'
   const plain = tx.type === 'transfer' || tx.type === 'reimbursement'
-  const attrs = plain ? '' : [attributeSummary(tx.attributes, [...(parent?.fields ?? []), ...(category?.fields ?? [])]), shared].filter(Boolean).join(' · ')
+  const attrs = plain ? '' : [attributeSummary(tx.attributes, [...(parent?.fields ?? []), ...(category?.fields ?? [])]), shared, tx.recurringId ? t('rec.badge') : ''].filter(Boolean).join(' · ')
   // Big line: the subcategory (or main category). Small line: the comment and extra fields.
   const title = label ??
     (tx.type === 'transfer'

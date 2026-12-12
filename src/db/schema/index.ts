@@ -29,4 +29,10 @@ export const SCHEMA_V7 = {
   receivables: 'id, transactionId, personId',
 } as const
 
-export const CURRENT_SCHEMA_VERSION = 7
+/** v8: recurring rules. */
+export const SCHEMA_V8 = {
+  ...SCHEMA_V7,
+  recurring: 'id, isActive',
+} as const
+
+export const CURRENT_SCHEMA_VERSION = 8

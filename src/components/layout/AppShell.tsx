@@ -2,6 +2,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ChartPie, Ellipsis, House, List, Plus, Target } from 'lucide-react'
 import { useOpenTransactionSheet } from '@/app/TransactionSheetProvider'
 import { UpdateBanner } from './UpdateBanner'
+import { useRecurringRunner } from '@/hooks/useRecurringRunner'
 import { cn } from '@/utils/cn'
 import { t, type MessageKey } from '@/i18n'
 
@@ -15,6 +16,7 @@ const NAV: Array<{ to: string; label: MessageKey; icon: typeof House; end?: bool
 
 export function AppShell() {
   const openSheet = useOpenTransactionSheet()
+  useRecurringRunner()
   const { pathname } = useLocation()
   const hideFab = pathname.startsWith('/mas/')
 

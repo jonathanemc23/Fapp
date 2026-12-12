@@ -10,10 +10,16 @@ import { useSettings } from '@/app/SettingsProvider'
 import { useOpenTransactionSheet } from '@/app/TransactionSheetProvider'
 import { useAccountMap, useAccounts, useCategories, useCategoryMap, useExchangeRates, useReceivables, useReportTransactions, useTransactions } from '@/hooks/useData'
 import { useSharingLabels } from '@/features/transactions/useSharing'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '@/db/database'
+import { dueDates } from '@/services/recurring/schedule'
+import { ruleTitle } from '@/features/recurring/RecurringPage'
+import { categoryName } from '@/i18n/names'
+import { Repeat } from 'lucide-react'
 import { receivableInfos } from '@/services/shared/receivables'
 import { convertMinor } from '@/services/finance'
 import { accountBalance, financialPosition, monthlySeries, periodTotals, rollUpToParent, spendingByCategory } from '@/services/finance'
-import { addMonths, parseISODate, toISODate, todayISO } from '@/utils/dates'
+import { addMonths, formatDate, parseISODate, toISODate, todayISO } from '@/utils/dates'
 import { TransactionRow } from '@/features/transactions/TransactionRow'
 import { CategoryBreakdown } from './CategoryBreakdown'
 import { BackupReminder } from '@/features/settings/BackupReminder'
@@ -38,6 +44,7 @@ export function DashboardPage() {
   const receivables = useReceivables()
   // Reports count only your share of shared expenses; balances use the real movements.
   const reportTxs = useReportTransactions(txs)
+  const rules = useLiveQuery(() => db.recurring.toArray(), [])
   const [period, setPeriod] = useState<PeriodState>(() => initialPeriod())
   // '' means all accounts. Remembered on this device only.
   const [accountId, setAccountIdState] = useState<string>(() => localStorage.getItem(ACCOUNT_KEY) ?? '')
@@ -100,6 +107,14 @@ export function DashboardPage() {
   const { position, totals, spending, series, balance, scoped, owedToYou, reimbursed } = data
   const netWorth = position.netWorth + owedToYou
   const recent = scoped.slice(0, 5)
+  // Scheduled movements in the next 31 days, so a monthly one always shows (the account filter applies).
+  const today = todayISO()
+  const horizon = toISODate(new Date(parseISODate(today).getTime() + 31 * 86_400_000))
+  const upcoming = (rules ?? [])
+    .filter((r) => r.isActive && !r.lastError && (!accountId || r.template.accountId === accountId || r.template.toAccountId === accountId))
+    .flatMap((r) => dueDates(r, r.lastRunDate && r.lastRunDate > today ? r.lastRunDate : today, horizon, 5).map((date) => ({ r, date })))
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 4)
   const unconverted = position.unconverted + totals.unconverted
   const savingsPct = totals.savingsRate === null ? null : Math.round(totals.savingsRate * 100)
 
@@ -227,6 +242,37 @@ export function DashboardPage() {
           </Suspense>
         </Panel>
       </Section>
+
+      {upcoming.length > 0 && (
+        <Section
+          title={t('rec.upcoming')}
+          action={
+            <Link to="/mas/recurrentes" className="flex items-center text-sm font-medium text-primary">
+              {t('home.seeAll')} <ChevronRight className="size-4" />
+            </Link>
+          }
+        >
+          <Panel className="divide-y divide-border overflow-hidden">
+            {upcoming.map(({ r, date }) => {
+              const cat = catMap.get(r.template.categoryId ?? '')
+              return (
+                <div key={`${r.id}-${date}`} className="flex items-center gap-3 px-4 py-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-muted">
+                    <Repeat className="size-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-medium">{ruleTitle(r, cat ? categoryName(cat) : undefined, accMap.get(r.template.toAccountId ?? '')?.name)}</span>
+                    <span className="block truncate text-[13px] text-muted">
+                      {formatDate(date)} · {accMap.get(r.template.accountId)?.name}
+                    </span>
+                  </span>
+                  <Money value={r.template.type === 'income' ? r.template.amount : -r.template.amount} currency={accMap.get(r.template.accountId)?.currency ?? cur} signed={r.template.type === 'income'} tone={r.template.type === 'income' ? 'positive' : 'none'} className="shrink-0 text-[15px] font-semibold" />
+                </div>
+              )
+            })}
+          </Panel>
+        </Section>
+      )}
 
       <Section
         title={t('home.recent')}

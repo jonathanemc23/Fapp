@@ -15,6 +15,8 @@ import { db } from '@/db/database'
 import { MoneyField } from '@/components/common/MoneyField'
 import { SplitEditor, type SplitRow } from './SplitEditor'
 import { receivableInfo } from '@/services/shared/receivables'
+import { runDueRules, saveRule } from '@/services/recurring/recurringService'
+import type { Frequency } from '@/types/domain'
 import { useToast } from '@/app/ToastProvider'
 import { toUserMessage } from '@/db/errors'
 import { deleteTransaction, saveTransaction } from '@/services/transactions/transactionService'
@@ -61,6 +63,9 @@ export function TransactionSheet({
     return Promise.all(rs.map(async (r) => ({ r, paid: receivableInfo(r, await db.transactions.where('receivableId').equals(r.id).toArray()).paid, name: (await db.people.get(r.personId))?.name ?? '' })))
   }, [edit?.id])
   const [splitOn, setSplitOn] = useState(false)
+  // New movements only: repeat on a schedule from the chosen date.
+  const [repeat, setRepeat] = useState<Frequency | ''>('')
+  const [endDate, setEndDate] = useState('')
   const [splitRows, setSplitRows] = useState<SplitRow[]>([])
   const [splitLoaded, setSplitLoaded] = useState(!edit)
   useEffect(() => {
@@ -125,8 +130,8 @@ export function TransactionSheet({
   const toAccount = usableAccounts.find((a) => a.id === toAccountId && a.id !== selectedAccountId)
   const crossCurrency = !!toAccount && toAccount.currency !== currency
   const splitTotal = splitRows.reduce((s, r) => s + (r.amount ?? 0), 0)
-  const splitIncomplete = type === 'expense' && splitOn && splitRows.some((r) => !r.name.trim() || !r.amount)
-  const splitTooMuch = type === 'expense' && splitOn && splitTotal > (amount ?? 0)
+  const splitIncomplete = type === 'expense' && splitOn && !repeat && splitRows.some((r) => !r.name.trim() || !r.amount)
+  const splitTooMuch = type === 'expense' && splitOn && !repeat && splitTotal > (amount ?? 0)
   const canSave =
     !!amount && amount > 0 && !!selectedAccountId && !!date && !saving &&
     (type === 'transfer'
@@ -137,6 +142,31 @@ export function TransactionSheet({
     if (!canSave) return
     setSaving(true)
     try {
+      if (repeat && !edit) {
+        // A schedule instead of a single movement: due dates up to today are recorded right away.
+        await saveRule({
+          id,
+          template: {
+            type,
+            amount: amount!,
+            accountId: selectedAccountId!,
+            toAccountId: type === 'transfer' ? toAccount!.id : null,
+            toAmount: type === 'transfer' && crossCurrency ? toAmount : null,
+            categoryId: type === 'transfer' ? null : categoryId,
+            description,
+            notes: showNotes ? notes : '',
+            ...(type !== 'transfer' ? { attributes: Object.fromEntries(Object.entries(attributes).filter(([k]) => shownFields.some((f) => f.id === k))) } : {}),
+          },
+          frequency: repeat,
+          startDate: date,
+          endDate: endDate || null,
+        })
+        await runDueRules()
+        localStorage.setItem(LAST_ACCOUNT_KEY, selectedAccountId!)
+        toast(t('rec.saved'))
+        onOpenChange(false)
+        return
+      }
       const hadShares = (savedShares?.length ?? 0) > 0
       // Undefined leaves shares alone; an empty list removes them.
       const shares =
@@ -288,7 +318,7 @@ export function TransactionSheet({
                   </Field>
                 )}
                 <p className="text-xs text-muted">{t('sheet.transferHint')}</p>
-                <Field label={t('sheet.date')} htmlFor="tx-date">
+                <Field label={repeat ? t('rec.firstDate') : t('sheet.date')} htmlFor="tx-date">
                   <Input id="tx-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
                 </Field>
               </div>
@@ -338,7 +368,7 @@ export function TransactionSheet({
 
             {shownFields.length > 0 && <AttributeFields fields={shownFields} values={attributes} onChange={setAttr} />}
 
-            {type === 'expense' && (
+            {type === 'expense' && !repeat && (
               <SplitEditor on={splitOn} onToggle={setSplitOn} rows={splitRows} onRows={setSplitRows} total={amount} currency={currency} people={people ?? []} />
             )}
             {splitIncomplete && <p className="-mt-2 text-xs text-warning">{t('split.incomplete')}</p>}
@@ -358,13 +388,37 @@ export function TransactionSheet({
                   ))}
                 </Select>
               </Field>
-              <Field label={t('sheet.date')} htmlFor="tx-date">
+              <Field label={repeat ? t('rec.firstDate') : t('sheet.date')} htmlFor="tx-date">
                 <Input id="tx-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
               </Field>
             </div>
             </>
             )}
-            {dateNote && (
+            {!edit && (
+              <div className="space-y-3 rounded-2xl bg-surface p-4">
+                <Field label={t('rec.repeat')} htmlFor="tx-repeat">
+                  <Select id="tx-repeat" value={repeat} onChange={(e) => setRepeat(e.target.value as Frequency | '')}>
+                    <option value="">{t('rec.never')}</option>
+                    <option value="monthly">{t('rec.monthly')}</option>
+                    <option value="weekly">{t('rec.weekly')}</option>
+                    <option value="yearly">{t('rec.yearly')}</option>
+                  </Select>
+                </Field>
+                {repeat && (
+                  <>
+                    <Field label={t('rec.endDate')} htmlFor="tx-end">
+                      <Input id="tx-end" type="date" value={endDate} min={date} onChange={(e) => setEndDate(e.target.value)} />
+                    </Field>
+                    <p className="text-xs text-muted">
+                      {date > todayISO()
+                        ? t('rec.hintFuture', { date: formatDate(date), freq: t(`rec.freqText.${repeat}`) })
+                        : t('rec.hintNow', { freq: t(`rec.freqText.${repeat}`) })}
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+            {dateNote && !(repeat && date > todayISO()) && (
               <p className="-mt-2 flex items-start gap-1.5 text-xs text-warning" role="status">
                 <TriangleAlert className="mt-px size-3.5 shrink-0" />
                 {dateNote}

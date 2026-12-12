@@ -100,6 +100,8 @@ export interface Transaction {
   attributes?: Record<string, AttributeValue>
   /** Reimbursements only: the amount owed that this payment recovers. */
   receivableId?: string | null
+  /** Set when the movement was recorded automatically by a recurring rule. */
+  recurringId?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -197,6 +199,41 @@ export interface Receivable {
   /** Set when the rest was taken on as your own expense or forgiven; null while open. */
   closedAs: ReceivableClosure | null
   closedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type Frequency = 'weekly' | 'monthly' | 'yearly'
+
+/**
+ * A movement that repeats ("Netflix, every month on the 12th"). On each due date the app
+ * records a normal transaction from `template`. Changing the rule only affects future dates.
+ */
+export interface RecurringRule {
+  id: string
+  template: {
+    type: 'expense' | 'income' | 'transfer'
+    amount: number
+    accountId: string
+    toAccountId: string | null
+    toAmount: number | null
+    categoryId: string | null
+    description: string
+    notes: string
+    attributes?: Record<string, AttributeValue>
+  }
+  frequency: Frequency
+  /** Every `interval` weeks/months/years (1 = every time). */
+  interval: number
+  /** First due date; later dates keep its day (clamped to the month's last day, e.g. the 31st → Feb 28). */
+  startDate: string
+  /** Last due date included, or null for no end. */
+  endDate: string | null
+  /** Last due date already handled (recorded or failed); null before the first one. */
+  lastRunDate: string | null
+  isActive: boolean
+  /** Message key of the last error (e.g. the account was deactivated); cleared on success. */
+  lastError: string | null
   createdAt: string
   updatedAt: string
 }

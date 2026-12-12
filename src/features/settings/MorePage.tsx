@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
-import { ChevronRight, Download, HandCoins, Info, Settings, Tags, Wallet, type LucideIcon } from 'lucide-react'
+import { ChevronRight, Download, HandCoins, Info, Repeat, Settings, Tags, Wallet, type LucideIcon } from 'lucide-react'
 import { PageHeader, Panel, Section } from '@/components/layout/PageHeader'
 import { t, type MessageKey } from '@/i18n'
 
 const ITEMS: Array<{ to: string; label: MessageKey; icon: LucideIcon; color: string }> = [
   { to: '/mas/cuentas', label: 'more.accounts', icon: Wallet, color: '#2563eb' },
   { to: '/mas/categorias', label: 'more.categories', icon: Tags, color: '#a855f7' },
+  { to: '/mas/recurrentes', label: 'more.recurring', icon: Repeat, color: '#0ea5e9' },
   { to: '/mas/reembolsos', label: 'more.reimbursements', icon: HandCoins, color: '#f97316' },
   { to: '/mas/ajustes', label: 'more.settings', icon: Settings, color: '#64748b' },
   { to: '/mas/instalar', label: 'more.install', icon: Download, color: '#16a34a' },
