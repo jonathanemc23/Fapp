@@ -103,6 +103,8 @@ export const es: Record<MessageKey, string> = {
   'sheet.income': 'Ingreso',
   'sheet.category': 'Categoría',
   'sheet.account': 'Cuenta',
+  'sheet.beforeOpening': "Esta fecha es anterior a la fecha del saldo inicial de {name} ({date}), así que no cambiará el saldo. Si debe contar, edita la cuenta y pon una fecha de saldo inicial anterior.",
+  'sheet.futureDate': "Fecha futura: los saldos la incluirán desde ese día.",
   'sheet.date': 'Fecha',
   'sheet.description': 'Descripción (opcional)',
   'sheet.descExpense': 'Ej. Mercado Éxito',

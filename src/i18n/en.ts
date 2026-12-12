@@ -107,6 +107,8 @@ export const en = {
   'sheet.income': 'Income',
   'sheet.category': 'Category',
   'sheet.account': 'Account',
+  'sheet.beforeOpening': "This date is before {name}’s opening balance date ({date}), so it won’t change the balance. If it should, edit the account and set an earlier opening date.",
+  'sheet.futureDate': "Future date: balances will include it from that day.",
   'sheet.date': 'Date',
   'sheet.description': 'Description (optional)',
   'sheet.descExpense': 'e.g. Groceries',

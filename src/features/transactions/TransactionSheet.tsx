@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Trash2, Wallet } from 'lucide-react'
+import { Trash2, TriangleAlert, Wallet } from 'lucide-react'
 import { Sheet } from '@/components/ui/drawer'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Select, Textarea } from '@/components/ui/input'
@@ -16,7 +16,7 @@ import { deleteTransaction, saveTransaction } from '@/services/transactions/tran
 import type { AttributeValue, Transaction } from '@/types/domain'
 import { fieldsFor, isEmptyValue } from '@/services/categories/fields'
 import { AttributeFields } from './AttributeFields'
-import { todayISO } from '@/utils/dates'
+import { formatDate, todayISO } from '@/utils/dates'
 import { newId } from '@/utils/ids'
 import { cn } from '@/utils/cn'
 import { t } from '@/i18n'
@@ -89,6 +89,15 @@ export function TransactionSheet({
       return next
     })
 
+  // Balances only count movements from the account's opening date up to today; say so instead of ignoring it silently.
+  const selectedAccount = usableAccounts.find((a) => a.id === selectedAccountId)
+  const dateNote = !date || !selectedAccount
+    ? null
+    : date < selectedAccount.openingDate
+      ? t('sheet.beforeOpening', { name: selectedAccount.name, date: formatDate(selectedAccount.openingDate) })
+      : date > todayISO()
+        ? t('sheet.futureDate')
+        : null
   const canSave = !!amount && amount > 0 && !!categoryId && !!selectedAccountId && !!date && !missingRequired && !saving
 
   async function handleSave() {
@@ -248,6 +257,12 @@ export function TransactionSheet({
                 <Input id="tx-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
               </Field>
             </div>
+            {dateNote && (
+              <p className="-mt-2 flex items-start gap-1.5 text-xs text-warning" role="status">
+                <TriangleAlert className="mt-px size-3.5 shrink-0" />
+                {dateNote}
+              </p>
+            )}
 
             <Field label={t('sheet.description')} htmlFor="tx-desc">
               <Input
