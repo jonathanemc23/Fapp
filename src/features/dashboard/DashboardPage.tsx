@@ -9,12 +9,15 @@ import { PeriodPicker, initialPeriod, type PeriodState } from '@/components/comm
 import { useSettings } from '@/app/SettingsProvider'
 import { useOpenTransactionSheet } from '@/app/TransactionSheetProvider'
 import { useAccountMap, useAccounts, useCategories, useCategoryMap, useExchangeRates, useTransactions } from '@/hooks/useData'
-import { financialPosition, monthlySeries, periodTotals, rollUpToParent, spendingByCategory } from '@/services/finance'
+import { accountBalance, financialPosition, monthlySeries, periodTotals, rollUpToParent, spendingByCategory } from '@/services/finance'
 import { addMonths, parseISODate, toISODate, todayISO } from '@/utils/dates'
 import { TransactionRow } from '@/features/transactions/TransactionRow'
 import { CategoryBreakdown } from './CategoryBreakdown'
 import { BackupReminder } from '@/features/settings/BackupReminder'
 import { t } from '@/i18n'
+import { cn } from '@/utils/cn'
+
+const ACCOUNT_KEY = 'fapp.home.account'
 
 // Recharts is loaded in its own chunk so the first screen paints sooner.
 const MonthlyChart = lazy(() => import('./MonthlyChart').then((m) => ({ default: m.MonthlyChart })))
@@ -29,9 +32,22 @@ export function DashboardPage() {
   const accMap = useAccountMap(accounts)
   const openSheet = useOpenTransactionSheet()
   const [period, setPeriod] = useState<PeriodState>(() => initialPeriod())
+  // '' means all accounts. Remembered on this device only.
+  const [accountId, setAccountIdState] = useState<string>(() => localStorage.getItem(ACCOUNT_KEY) ?? '')
+  const setAccountId = (id: string) => {
+    setAccountIdState(id)
+    if (id) localStorage.setItem(ACCOUNT_KEY, id)
+    else localStorage.removeItem(ACCOUNT_KEY)
+  }
+  const account = accountId ? accMap.get(accountId) : undefined
+  // A remembered account that was deleted falls back to all accounts.
+  const selectedId = account ? accountId : ''
 
   const data = useMemo(() => {
     if (!accounts || !txs || !rates) return null
+    const acc = accountId ? accounts.find((a) => a.id === accountId) : undefined
+    // Income and expenses of the chosen account; transfers never count as either.
+    const scoped = acc ? txs.filter((x) => x.accountId === acc.id || x.toAccountId === acc.id) : txs
     const today = todayISO()
     // Position is shown as of today, or as of the end of a past period.
     const asOf = period.range.end < today ? period.range.end : today
@@ -39,12 +55,14 @@ export function DashboardPage() {
     const seriesRange = { start: toISODate(addMonths(endMonth, -5)), end: period.range.end }
     return {
       asOf,
-      position: financialPosition(accounts, txs, cur, rates, asOf),
-      totals: periodTotals(txs, period.range, cur, rates),
-      spending: rollUpToParent(spendingByCategory(txs, period.range, cur, rates), catMap),
-      series: monthlySeries(txs, seriesRange, cur, rates),
+      position: financialPosition(acc ? [acc] : accounts, txs, cur, rates, asOf),
+      balance: acc ? accountBalance(acc, txs, asOf) : 0,
+      scoped,
+      totals: periodTotals(scoped, period.range, cur, rates),
+      spending: rollUpToParent(spendingByCategory(scoped, period.range, cur, rates), catMap),
+      series: monthlySeries(scoped, seriesRange, cur, rates),
     }
-  }, [accounts, txs, rates, period, cur, catMap])
+  }, [accounts, txs, rates, period, cur, catMap, accountId])
 
   if (!data) return <PageHeader title={t('home.title')} />
 
@@ -66,8 +84,8 @@ export function DashboardPage() {
     )
   }
 
-  const { position, totals, spending, series } = data
-  const recent = txs!.slice(0, 5)
+  const { position, totals, spending, series, balance, scoped } = data
+  const recent = scoped.slice(0, 5)
   const unconverted = position.unconverted + totals.unconverted
   const savingsPct = totals.savingsRate === null ? null : Math.round(totals.savingsRate * 100)
 
@@ -76,22 +94,51 @@ export function DashboardPage() {
       <PageHeader title={t('home.title')} />
       <BackupReminder />
 
-      {/* Hero: net worth */}
+      {/* Account filter */}
+      <div className="mb-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]" role="radiogroup" aria-label={t('home.accountFilter')}>
+        {[{ id: '', name: t('home.allAccounts') }, ...accounts!.filter((a) => a.isActive || a.id === selectedId)].map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            role="radio"
+            aria-checked={selectedId === a.id}
+            onClick={() => setAccountId(a.id)}
+            className={cn(
+              'h-8 shrink-0 rounded-full px-3.5 text-[13px] font-medium transition',
+              selectedId === a.id ? 'bg-primary text-primary-ink' : 'bg-surface text-muted',
+            )}
+          >
+            {a.name}
+          </button>
+        ))}
+      </div>
+
+      {/* Hero: net worth, or the chosen account's balance */}
       <Section className="px-5 pt-1">
-        <p className="text-[13px] font-medium text-muted">{t('home.netWorth')}</p>
-        <Money value={position.netWorth} currency={cur} tone={position.netWorth < 0 ? 'negative' : 'none'} className="block text-[40px] leading-tight font-bold tracking-tight" />
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {[
-            { label: t('home.available'), value: position.available },
-            { label: t('home.assets'), value: position.assets },
-            { label: t('home.liabilities'), value: position.liabilities, neg: true },
-          ].map((k) => (
-            <div key={k.label} className="rounded-2xl bg-surface px-3 py-2.5">
-              <p className="text-[11px] font-medium text-muted">{k.label}</p>
-              <Money value={k.value} currency={cur} compact={Math.abs(k.value) >= 10_000_000} className={`block truncate text-[13.5px] font-semibold ${k.neg && k.value > 0 ? 'text-negative' : ''}`} />
+        {account ? (
+          <>
+            <p className="text-[13px] font-medium text-muted">{t('home.balanceOf', { name: account.name })}</p>
+            <Money value={balance} currency={account.currency} tone={balance < 0 ? 'negative' : 'none'} className="block text-[40px] leading-tight font-bold tracking-tight" />
+            {account.type === 'credit_card' && <p className="mt-1 text-xs text-muted">{t('home.cardHint')}</p>}
+          </>
+        ) : (
+          <>
+            <p className="text-[13px] font-medium text-muted">{t('home.netWorth')}</p>
+            <Money value={position.netWorth} currency={cur} tone={position.netWorth < 0 ? 'negative' : 'none'} className="block text-[40px] leading-tight font-bold tracking-tight" />
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {[
+                { label: t('home.youHave'), value: position.assets },
+                { label: t('home.youOwe'), value: position.liabilities, neg: true },
+              ].map((k) => (
+                <div key={k.label} className="rounded-2xl bg-surface px-3 py-2.5">
+                  <p className="text-[11px] font-medium text-muted">{k.label}</p>
+                  <Money value={k.value} currency={cur} compact={Math.abs(k.value) >= 100_000_000} className={`block truncate text-[15px] font-semibold ${k.neg && k.value > 0 ? 'text-negative' : ''}`} />
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+            <p className="mt-2 text-xs text-faint">{t('home.netWorthHint')}</p>
+          </>
+        )}
         {unconverted > 0 && (
           <p className="mt-3 flex items-start gap-1.5 text-xs text-warning">
             <TriangleAlert className="mt-px size-3.5 shrink-0" />
