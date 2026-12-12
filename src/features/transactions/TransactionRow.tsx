@@ -31,7 +31,8 @@ export function TransactionRow({
       : category
         ? categoryName(category)
         : t('chart.uncategorized')
-  const subtitle = [tx.description, attrs].filter(Boolean).join(' · ') || (parent ? categoryName(parent) : '')
+  // Comment and extra details get their own small lines so neither is cut off by the other.
+  const subtitle = tx.description || (attrs ? '' : parent ? categoryName(parent) : '')
   return (
     <button type="button" onClick={onClick} className="flex w-full items-center gap-3 py-3 pr-4 pl-0 text-left transition active:bg-surface-2">
       <span
@@ -51,6 +52,7 @@ export function TransactionRow({
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-medium">{title}</span>
         {subtitle && <span className="block truncate text-[13px] text-muted">{subtitle}</span>}
+        {attrs && <span className="block truncate text-[12px] text-faint">{attrs}</span>}
       </span>
       <Money
         value={tx.type === 'transfer' ? tx.amount : isIncome ? tx.amount : -tx.amount}
