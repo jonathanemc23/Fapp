@@ -11,12 +11,12 @@ Only repositories (`src/db/repositories`) and services (`src/services`) touch it
 - **Atomic writes:** validations and writes run inside one Dexie transaction.
 - **No hard deletes of referenced data:** accounts and categories with movements can only be deactivated.
 
-## Tables (schema version 2)
+## Tables (schema version 3)
 
 | Table | Primary key | Indexes | Used from |
 | --- | --- | --- | --- |
 | accounts | id | type, name | Phase 1 |
-| categories | id | kind, sortOrder | Phase 1 |
+| categories | id | kind, sortOrder, parentId | Phase 1 (parentId from v3) |
 | transactions | id | date, type, accountId, toAccountId, categoryId, [accountId+date], updatedAt | Phase 1 |
 | settings | key | | Phase 1 |
 | creditCards | accountId | | Phase 2 |
@@ -42,6 +42,7 @@ A credit card is an account of type `credit_card` whose balance is negative whil
 
 - v1: initial schema (Phase 1).
 - v2: built-in categories get `systemKey` so their names follow the app language. No index change.
+- v3: subcategories. `parentId` (indexed) links a subcategory to its main category, one level deep, same kind. Built-in main categories receive default subcategories. Reports roll subcategory amounts up into the main category.
 
 
 Never edit a released version. Add `this.version(n).stores({...}).upgrade(fn)` in `database.ts` and put `fn` in `src/db/migrations/v{n}.ts`, with a test that opens a database at version n−1, writes data, upgrades and checks it.

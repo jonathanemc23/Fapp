@@ -61,6 +61,7 @@ export function AmountInput({
         autoFocus={autoFocus}
         inputMode={decimals > 0 ? 'decimal' : 'numeric'}
         enterKeyHint="done"
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         autoComplete="off"
         placeholder="0"
         aria-label={t('amount.aria', { currency })}

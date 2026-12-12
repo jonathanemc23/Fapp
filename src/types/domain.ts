@@ -35,6 +35,8 @@ export interface Category {
   sortOrder: number
   /** Set for built-in categories so their name follows the app language; cleared when renamed. */
   systemKey?: string | null
+  /** Parent category for a subcategory (one level only); null for a main category. Same kind as the parent. */
+  parentId?: string | null
   createdAt: string
   updatedAt: string
 }

@@ -62,9 +62,18 @@ export function TransactionSheet({
   const account = usableAccounts.find((a) => a.id === selectedAccountId)
   const currency = account?.currency ?? 'COP'
 
+  const editCategory = categories?.find((c) => c.id === edit?.categoryId)
+  const keepId = editCategory?.parentId ?? editCategory?.id
+  // Main categories in the grid; subcategories of the chosen one appear below it.
   const visibleCategories = useMemo(
-    () => (categories ?? []).filter((c) => c.kind === type && (c.isActive || c.id === edit?.categoryId)),
-    [categories, type, edit?.categoryId],
+    () => (categories ?? []).filter((c) => c.kind === type && !c.parentId && (c.isActive || c.id === keepId)),
+    [categories, type, keepId],
+  )
+  const selected = categories?.find((c) => c.id === categoryId)
+  const mainId = selected?.parentId ?? selected?.id ?? null
+  const subcategories = useMemo(
+    () => (categories ?? []).filter((c) => mainId && c.parentId === mainId && (c.isActive || c.id === edit?.categoryId)),
+    [categories, mainId, edit?.categoryId],
   )
 
   const canSave = !!amount && amount > 0 && !!categoryId && !!selectedAccountId && !!date && !saving
@@ -160,7 +169,7 @@ export function TransactionSheet({
               ]}
             />
 
-            <AmountInput value={amount} onChange={setAmount} currency={currency} autoFocus={!edit} tone={type} className="py-2" />
+            <AmountInput value={amount} onChange={setAmount} currency={currency} tone={type} className="py-2" />
 
             <div>
               <p className="mb-2 text-[13px] font-medium text-muted">{t('sheet.category')}</p>
@@ -170,10 +179,10 @@ export function TransactionSheet({
                     key={c.id}
                     type="button"
                     onClick={() => setCategoryId(c.id)}
-                    aria-pressed={categoryId === c.id}
+                    aria-pressed={mainId === c.id}
                     className={cn(
                       'flex flex-col items-center gap-1.5 rounded-2xl border px-1 py-2.5 transition',
-                      categoryId === c.id ? 'border-primary bg-primary/8' : 'border-transparent bg-surface',
+                      mainId === c.id ? 'border-primary bg-primary/8' : 'border-transparent bg-surface',
                     )}
                   >
                     <IconBadge icon={c.icon} color={c.color} size="sm" />
@@ -181,6 +190,27 @@ export function TransactionSheet({
                   </button>
                 ))}
               </div>
+              {mainId && subcategories.length > 0 && (
+                <div className="mt-3">
+                  <p className="mb-2 text-[13px] font-medium text-muted">{t('sheet.subcategory')}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {[{ id: mainId, label: t('cat.general') }, ...subcategories.map((c) => ({ id: c.id, label: categoryName(c) }))].map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        onClick={() => setCategoryId(o.id)}
+                        aria-pressed={categoryId === o.id}
+                        className={cn(
+                          'h-9 rounded-full px-3.5 text-[13px] font-medium transition',
+                          categoryId === o.id ? 'bg-primary text-primary-ink' : 'bg-surface text-ink',
+                        )}
+                      >
+                        {o.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -211,6 +241,7 @@ export function TransactionSheet({
                 placeholder={type === 'income' ? t('sheet.descIncome') : t('sheet.descExpense')}
                 onChange={(e) => setDescription(e.target.value)}
                 enterKeyHint="done"
+                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
               />
             </Field>
 

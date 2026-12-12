@@ -8,20 +8,24 @@ import { categoryName } from '@/i18n/names'
 export function TransactionRow({
   tx,
   category,
+  parent,
   account,
   toAccount,
   onClick,
 }: {
   tx: Transaction
   category?: Category
+  /** Main category when `category` is a subcategory. */
+  parent?: Category
   account?: Account
   toAccount?: Account
   onClick?: () => void
 }) {
   const isIncome = tx.type === 'income' || tx.type === 'refund'
+  const catLabel = category ? (parent ? `${categoryName(parent)} › ${categoryName(category)}` : categoryName(category)) : null
   const title =
-    tx.description || (tx.type === 'transfer' ? t('tx.transferTo', { name: toAccount?.name ?? t('tx.otherAccount') }) : category ? categoryName(category) : t('chart.uncategorized'))
-  const subtitle = tx.type === 'transfer' ? account?.name : [category && tx.description ? categoryName(category) : null, account?.name].filter(Boolean).join(' · ')
+    tx.description || (tx.type === 'transfer' ? t('tx.transferTo', { name: toAccount?.name ?? t('tx.otherAccount') }) : (catLabel ?? t('chart.uncategorized')))
+  const subtitle = tx.type === 'transfer' ? account?.name : [tx.description ? catLabel : null, account?.name].filter(Boolean).join(' · ')
   return (
     <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left transition active:bg-surface-2">
       {tx.type === 'transfer' ? (

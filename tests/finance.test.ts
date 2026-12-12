@@ -8,7 +8,8 @@ import {
   periodTotals,
   spendingByCategory,
 } from '@/services/finance'
-import type { ExchangeRate } from '@/types/domain'
+import type { Category, ExchangeRate } from '@/types/domain'
+import { breakdownForParent, rollUpToParent } from '@/services/finance'
 import { account, tx } from './helpers'
 
 const DEC = { start: '2026-12-01', end: '2026-12-31' }
@@ -137,5 +138,33 @@ describe('multi-currency', () => {
     )
     expect(t.expenses).toBe(0)
     expect(t.unconverted).toBe(1)
+  })
+})
+
+describe('subcategories', () => {
+  const cat = (id: string, parentId: string | null = null) => ({ id, parentId }) as Category
+  const cats = new Map([cat('food'), cat('groceries', 'food'), cat('restaurants', 'food'), cat('housing')].map((c) => [c.id, c]))
+  const items = [
+    { categoryId: 'groceries', amount: 300_000 },
+    { categoryId: 'housing', amount: 1_200_000 },
+    { categoryId: 'restaurants', amount: 150_000 },
+    { categoryId: 'food', amount: 50_000 },
+  ]
+  it('rolls subcategory spending up into the main category', () => {
+    expect(rollUpToParent(items, cats)).toEqual([
+      { categoryId: 'housing', amount: 1_200_000 },
+      { categoryId: 'food', amount: 500_000 },
+    ])
+  })
+  it('breaks a main category down into its subcategories and its own amount', () => {
+    expect(breakdownForParent(items, 'food', cats)).toEqual([
+      { categoryId: 'groceries', amount: 300_000 },
+      { categoryId: 'restaurants', amount: 150_000 },
+      { categoryId: 'food', amount: 50_000 },
+    ])
+  })
+  it('keeps totals equal before and after roll-up', () => {
+    const sum = (xs: { amount: number }[]) => xs.reduce((s, x) => s + x.amount, 0)
+    expect(sum(rollUpToParent(items, cats))).toBe(sum(items))
   })
 })

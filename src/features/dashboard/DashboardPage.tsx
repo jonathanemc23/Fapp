@@ -9,7 +9,7 @@ import { PeriodPicker, initialPeriod, type PeriodState } from '@/components/comm
 import { useSettings } from '@/app/SettingsProvider'
 import { useOpenTransactionSheet } from '@/app/TransactionSheetProvider'
 import { useAccountMap, useAccounts, useCategories, useCategoryMap, useExchangeRates, useTransactions } from '@/hooks/useData'
-import { financialPosition, monthlySeries, periodTotals, spendingByCategory } from '@/services/finance'
+import { financialPosition, monthlySeries, periodTotals, rollUpToParent, spendingByCategory } from '@/services/finance'
 import { addMonths, parseISODate, toISODate, todayISO } from '@/utils/dates'
 import { TransactionRow } from '@/features/transactions/TransactionRow'
 import { CategoryBreakdown } from './CategoryBreakdown'
@@ -41,10 +41,10 @@ export function DashboardPage() {
       asOf,
       position: financialPosition(accounts, txs, cur, rates, asOf),
       totals: periodTotals(txs, period.range, cur, rates),
-      spending: spendingByCategory(txs, period.range, cur, rates),
+      spending: rollUpToParent(spendingByCategory(txs, period.range, cur, rates), catMap),
       series: monthlySeries(txs, seriesRange, cur, rates),
     }
-  }, [accounts, txs, rates, period, cur])
+  }, [accounts, txs, rates, period, cur, catMap])
 
   if (!data) return <PageHeader title={t('home.title')} />
 
@@ -165,7 +165,8 @@ export function DashboardPage() {
         {recent.length ? (
           <Panel className="divide-y divide-border overflow-hidden">
             {recent.map((t) => (
-              <TransactionRow key={t.id} tx={t} category={catMap.get(t.categoryId ?? '')} account={accMap.get(t.accountId)} toAccount={accMap.get(t.toAccountId ?? '')} onClick={() => openSheet({ edit: t })} />
+              <TransactionRow key={t.id} tx={t} category={catMap.get(t.categoryId ?? '')}
+                      parent={catMap.get(catMap.get(t.categoryId ?? '')?.parentId ?? '')} account={accMap.get(t.accountId)} toAccount={accMap.get(t.toAccountId ?? '')} onClick={() => openSheet({ edit: t })} />
             ))}
           </Panel>
         ) : (

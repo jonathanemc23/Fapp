@@ -104,7 +104,7 @@ export function AccountSheet({ open, onOpenChange, edit }: { open: boolean; onOp
         <div className="space-y-4 pb-2">
           <div className="flex items-center gap-3">
             <IconBadge icon={icon} color={color} size="lg" />
-            <Input aria-label={t('acc.name')} placeholder={t('acc.namePlaceholder')} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoFocus={!edit} />
+            <Input aria-label={t('acc.name')} placeholder={t('acc.namePlaceholder')} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('acc.type')} htmlFor="acc-type">

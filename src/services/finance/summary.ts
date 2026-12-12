@@ -1,4 +1,4 @@
-import type { Account, CurrencyCode, ExchangeRate, Transaction } from '@/types/domain'
+import type { Account, Category, CurrencyCode, ExchangeRate, Transaction } from '@/types/domain'
 import type { DateRange } from '@/utils/dates'
 import { monthKey, monthsBetween } from '@/utils/dates'
 import { accountBalances } from './balances'
@@ -166,4 +166,27 @@ export function financialPosition(
     else liabilities += -v
   }
   return { available, assets, liabilities, netWorth: assets - liabilities, unconverted }
+}
+
+/**
+ * Rolls subcategory amounts up into their main category (one level), so a
+ * main category shows its own spending plus all of its subcategories'.
+ */
+export function rollUpToParent(items: CategoryAmount[], categories: Map<string, Category>): CategoryAmount[] {
+  const sums = new Map<string, number>()
+  for (const i of items) {
+    const parentId = categories.get(i.categoryId)?.parentId ?? i.categoryId
+    sums.set(parentId, (sums.get(parentId) ?? 0) + i.amount)
+  }
+  return [...sums.entries()]
+    .filter(([, amount]) => amount > 0)
+    .map(([categoryId, amount]) => ({ categoryId, amount }))
+    .sort((a, b) => b.amount - a.amount)
+}
+
+/** The part of `items` that belongs to one main category: its subcategories plus the amount booked on the parent itself. */
+export function breakdownForParent(items: CategoryAmount[], parentId: string, categories: Map<string, Category>): CategoryAmount[] {
+  return items
+    .filter((i) => i.categoryId === parentId || categories.get(i.categoryId)?.parentId === parentId)
+    .sort((a, b) => b.amount - a.amount)
 }

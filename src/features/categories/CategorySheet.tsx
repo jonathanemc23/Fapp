@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { Sheet } from '@/components/ui/drawer'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Field, Input, Select } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/segmented'
 import { Switch } from '@/components/ui/switch'
 import { ConfirmSheet } from '@/components/common/ConfirmSheet'
 import { IconBadge } from '@/components/common/icons'
 import { IconColorPicker } from '@/components/common/IconColorPicker'
 import { useToast } from '@/app/ToastProvider'
+import { useCategories } from '@/hooks/useData'
 import { toUserMessage } from '@/db/errors'
 import { deleteCategory, saveCategory } from '@/services/categories/categoryService'
 import type { Category, CategoryKind } from '@/types/domain'
@@ -21,12 +22,15 @@ export function CategorySheet({
   onOpenChange,
   edit,
   defaultKind,
+  defaultParentId,
 }: {
   open: boolean
   onOpenChange: (o: boolean) => void
   edit?: Category
   defaultKind: CategoryKind
+  defaultParentId?: string
 }) {
+  const categories = useCategories()
   const toast = useToast()
   const [id] = useState(() => edit?.id ?? newId())
   const originalName = edit ? categoryName(edit) : ''
@@ -35,13 +39,17 @@ export function CategorySheet({
   const [icon, setIcon] = useState(edit?.icon ?? 'ellipsis')
   const [color, setColor] = useState(edit?.color ?? '#6366f1')
   const [isActive, setIsActive] = useState(edit?.isActive ?? true)
+  const [parentId, setParentId] = useState<string>(edit?.parentId ?? defaultParentId ?? '')
+  const hasChildren = !!edit && !!categories?.some((c) => c.parentId === edit.id)
+  const parentOptions = (categories ?? []).filter((c) => !c.parentId && c.kind === kind && c.id !== edit?.id)
+
   const [confirm, setConfirm] = useState(false)
 
   async function save() {
     try {
       // Renaming a built-in category turns it into a custom one with a fixed name.
       const systemKey = edit?.systemKey && name.trim() === originalName ? edit.systemKey : null
-      await saveCategory({ id, name, kind, icon, color, isActive, systemKey })
+      await saveCategory({ id, name, kind, icon, color, isActive, systemKey, parentId: parentId || null })
       toast(edit ? t('cat.updated') : t('cat.created'))
       onOpenChange(false)
     } catch (e) {
@@ -65,7 +73,7 @@ export function CategorySheet({
       <Sheet
         open={open}
         onOpenChange={onOpenChange}
-        title={edit ? t('cat.edit') : t('cat.new')}
+        title={edit ? t('cat.edit') : parentId ? t('cat.newSub') : t('cat.new')}
         footer={
           <div className="flex gap-2">
             {edit && (
@@ -80,10 +88,13 @@ export function CategorySheet({
         }
       >
         <div className="space-y-4 pb-2">
-          {!edit && (
+          {!edit && !defaultParentId && (
             <Segmented
               value={kind}
-              onChange={setKind}
+              onChange={(k) => {
+                setKind(k)
+                setParentId('')
+              }}
               options={[
                 { value: 'expense', label: t('cat.expense') },
                 { value: 'income', label: t('cat.income') },
@@ -92,8 +103,28 @@ export function CategorySheet({
           )}
           <div className="flex items-center gap-3">
             <IconBadge icon={icon} color={color} size="lg" />
-            <Input aria-label={t('cat.name')} placeholder={t('cat.namePlaceholder')} value={name} maxLength={40} onChange={(e) => setName(e.target.value)} autoFocus={!edit} />
+            <Input aria-label={t('cat.name')} placeholder={t('cat.namePlaceholder')} value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
           </div>
+          {!hasChildren && (
+            <Field label={t('cat.parent')} htmlFor="cat-parent">
+              <Select
+                id="cat-parent"
+                value={parentId}
+                onChange={(e) => {
+                  setParentId(e.target.value)
+                  const p = categories?.find((c) => c.id === e.target.value)
+                  if (p && !edit) setColor(p.color)
+                }}
+              >
+                <option value="">{t('cat.parentNone')}</option>
+                {parentOptions.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {categoryName(c)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
           <IconColorPicker icon={icon} color={color} onIcon={setIcon} onColor={setColor} />
           {edit && (
             <div className="flex items-center justify-between rounded-2xl bg-surface px-4 py-3">

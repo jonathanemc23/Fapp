@@ -15,4 +15,10 @@ export const SCHEMA_V1 = {
   settings: 'key',
 } as const
 
-export const CURRENT_SCHEMA_VERSION = 2
+/** v3: categories gain a parentId index for subcategories. */
+export const SCHEMA_V3 = {
+  ...SCHEMA_V1,
+  categories: 'id, kind, sortOrder, parentId',
+} as const
+
+export const CURRENT_SCHEMA_VERSION = 3

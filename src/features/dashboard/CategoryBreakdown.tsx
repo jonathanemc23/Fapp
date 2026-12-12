@@ -11,11 +11,19 @@ export function CategoryBreakdown({
   categories,
   currency,
   limit,
+  onSelect,
+  selectedId,
+  generalId,
 }: {
   items: CategoryAmount[]
   categories: Map<string, Category>
   currency: CurrencyCode
   limit?: number
+  /** Makes rows tappable (drill-down). */
+  onSelect?: (categoryId: string) => void
+  selectedId?: string | null
+  /** This id is shown as "<name> (general)": spending booked on the main category itself. */
+  generalId?: string
 }) {
   const total = items.reduce((s, i) => s + i.amount, 0)
   const max = items[0]?.amount ?? 0
@@ -28,10 +36,21 @@ export function CategoryBreakdown({
     <ul className="space-y-3.5">
       {shown.map((i) => {
         const c = categories.get(i.categoryId)
-        const name = i.categoryId === '__other' ? t('chart.otherCategories') : c ? categoryName(c) : t('chart.uncategorized')
+        const name =
+          i.categoryId === '__other'
+            ? t('chart.otherCategories')
+            : c
+              ? i.categoryId === generalId
+                ? t('cat.direct', { name: categoryName(c) })
+                : categoryName(c)
+              : t('chart.uncategorized')
         const color = c?.color ?? '#94a3b8'
         return (
-          <li key={i.categoryId} className="flex items-center gap-3">
+          <li
+            key={i.categoryId}
+            className={`flex items-center gap-3 ${onSelect && i.categoryId !== '__other' ? 'cursor-pointer rounded-xl transition active:opacity-70' : ''} ${selectedId === i.categoryId ? '-mx-2 bg-primary/8 px-2 py-1.5' : ''}`}
+            onClick={onSelect && i.categoryId !== '__other' ? () => onSelect(i.categoryId) : undefined}
+          >
             <IconBadge icon={c?.icon ?? 'ellipsis'} color={color} size="sm" />
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2 text-sm">

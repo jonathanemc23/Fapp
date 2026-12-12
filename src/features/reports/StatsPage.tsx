@@ -4,11 +4,12 @@ import { PeriodPicker, initialPeriod, type PeriodState } from '@/components/comm
 import { Segmented } from '@/components/ui/segmented'
 import { useSettings } from '@/app/SettingsProvider'
 import { useCategories, useCategoryMap, useExchangeRates, useTransactions } from '@/hooks/useData'
-import { incomeByCategory, monthlySeries, periodTotals, spendingByCategory } from '@/services/finance'
+import { breakdownForParent, incomeByCategory, monthlySeries, periodTotals, rollUpToParent, spendingByCategory } from '@/services/finance'
 import { CategoryBreakdown } from '@/features/dashboard/CategoryBreakdown'
 import { MonthlyChart } from '@/features/dashboard/MonthlyChart'
 import { Money } from '@/components/common/Money'
 import { formatMonthYear } from '@/utils/dates'
+import { categoryName } from '@/i18n/names'
 import { t } from '@/i18n'
 
 export function StatsPage() {
@@ -18,15 +19,19 @@ export function StatsPage() {
   const catMap = useCategoryMap(useCategories())
   const [period, setPeriod] = useState<PeriodState>(() => initialPeriod('last_6'))
   const [kind, setKind] = useState<'expense' | 'income'>('expense')
+  const [drill, setDrill] = useState<string | null>(null)
 
   const d = useMemo(() => {
     if (!txs || !rates) return null
     return {
       totals: periodTotals(txs, period.range, cur, rates),
       series: monthlySeries(txs, period.range, cur, rates),
-      byCat: kind === 'expense' ? spendingByCategory(txs, period.range, cur, rates) : incomeByCategory(txs, period.range, cur, rates),
+      byLeaf: kind === 'expense' ? spendingByCategory(txs, period.range, cur, rates) : incomeByCategory(txs, period.range, cur, rates),
     }
   }, [txs, rates, period, cur, kind])
+  const byCat = d ? rollUpToParent(d.byLeaf, catMap) : []
+  const drillItems = d && drill ? breakdownForParent(d.byLeaf, drill, catMap) : []
+  const drillCat = drill ? catMap.get(drill) : undefined
 
   return (
     <>
@@ -76,7 +81,10 @@ export function StatsPage() {
           <Section title={t('stats.byCategory')}>
             <Segmented
               value={kind}
-              onChange={setKind}
+              onChange={(k) => {
+                setKind(k)
+                setDrill(null)
+              }}
               className="mb-3"
               options={[
                 { value: 'expense', label: t('cat.expenses') },
@@ -84,12 +92,21 @@ export function StatsPage() {
               ]}
             />
             <Panel className="p-4">
-              {d.byCat.length ? (
-                <CategoryBreakdown items={d.byCat} categories={catMap} currency={cur} />
+              {byCat.length ? (
+                <>
+                  <CategoryBreakdown items={byCat} categories={catMap} currency={cur} onSelect={(id) => setDrill(drill === id ? null : id)} selectedId={drill} />
+                  {!drill && <p className="mt-4 text-center text-xs text-faint">{t('stats.tapForDetail')}</p>}
+                </>
               ) : (
                 <p className="py-4 text-center text-sm text-muted">{t('stats.noData')}</p>
               )}
             </Panel>
+            {drillCat && drillItems.length > 0 && (
+              <Panel className="mt-3 p-4">
+                <p className="mb-3 text-sm font-semibold">{t('stats.subOf', { name: categoryName(drillCat) })}</p>
+                <CategoryBreakdown items={drillItems} categories={catMap} currency={cur} generalId={drill!} />
+              </Panel>
+            )}
           </Section>
           <p className="px-5 pt-4 text-center text-xs text-faint">{t('stats.more')}</p>
         </>

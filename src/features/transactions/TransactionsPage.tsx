@@ -13,7 +13,7 @@ import type { Transaction, TransactionType } from '@/types/domain'
 import { formatDayHeading } from '@/utils/dates'
 import { TransactionRow } from './TransactionRow'
 import { t as tr } from '@/i18n'
-import { categoryName } from '@/i18n/names'
+import { categoryName, categoryPath } from '@/i18n/names'
 
 
 interface Filters {
@@ -47,12 +47,12 @@ export function TransactionsPage() {
     const out = txs.filter((t) => {
       if (filters.type && t.type !== filters.type) return false
       if (filters.accountId && t.accountId !== filters.accountId && t.toAccountId !== filters.accountId) return false
-      if (filters.categoryId && t.categoryId !== filters.categoryId) return false
+      if (filters.categoryId && t.categoryId !== filters.categoryId && catMap.get(t.categoryId ?? '')?.parentId !== filters.categoryId) return false
       if (filters.from && t.date < filters.from) return false
       if (filters.to && t.date > filters.to) return false
       if (q) {
         const cat = catMap.get(t.categoryId ?? '')
-        const hay = [t.description, t.notes, cat ? categoryName(cat) : '', cat?.name, accMap.get(t.accountId)?.name]
+        const hay = [t.description, t.notes, cat ? categoryPath(cat, catMap) : '', cat?.name, accMap.get(t.accountId)?.name]
           .join(' ')
           
           .toLocaleLowerCase()
@@ -132,6 +132,7 @@ export function TransactionsPage() {
                       key={t.id}
                       tx={t}
                       category={catMap.get(t.categoryId ?? '')}
+                      parent={catMap.get(catMap.get(t.categoryId ?? '')?.parentId ?? '')}
                       account={accMap.get(t.accountId)}
                       toAccount={accMap.get(t.toAccountId ?? '')}
                       onClick={() => openSheet({ edit: t })}
@@ -191,13 +192,21 @@ export function TransactionsPage() {
             <Select id="f-cat" value={draft.categoryId} onChange={(e) => setDraft({ ...draft, categoryId: e.target.value })}>
               <option value="">{tr('common.all')}</option>
               {categories
-                ?.filter((c) => !draft.type || draft.type === 'transfer' || c.kind === (draft.type === 'income' ? 'income' : 'expense'))
-                .map((c) => (
+                ?.filter((c) => !c.parentId && (!draft.type || draft.type === 'transfer' || c.kind === (draft.type === 'income' ? 'income' : 'expense')))
+                .flatMap((c) => [
                   <option key={c.id} value={c.id}>
                     {c.kind === 'income' ? '↑ ' : ''}
                     {categoryName(c)}
-                  </option>
-                ))}
+                  </option>,
+                  ...categories
+                    .filter((s) => s.parentId === c.id)
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {'\u00a0\u00a0\u00a0\u00a0'}
+                        {categoryName(s)}
+                      </option>
+                    )),
+                ])}
             </Select>
           </Field>
           <div className="grid grid-cols-2 gap-3">

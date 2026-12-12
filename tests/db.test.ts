@@ -5,6 +5,7 @@ import { deleteAccount, saveAccount } from '@/services/accounts/accountService'
 import { saveTransaction } from '@/services/transactions/transactionService'
 import { buildBackup } from '@/services/backup/exportJson'
 import { AppError } from '@/db/errors'
+import { deleteCategory, saveCategory } from '@/services/categories/categoryService'
 import Dexie from 'dexie'
 import { SCHEMA_V1 } from '@/db/schema'
 
@@ -37,9 +38,14 @@ describe('database', () => {
 
   it('seeds default categories once, each with a systemKey', async () => {
     const cats = await db.categories.toArray()
-    expect(cats.filter((c) => c.kind === 'expense')).toHaveLength(11)
-    expect(cats.filter((c) => c.kind === 'income')).toHaveLength(5)
+    const mains = cats.filter((c) => !c.parentId)
+    expect(mains.filter((c) => c.kind === 'expense')).toHaveLength(11)
+    expect(mains.filter((c) => c.kind === 'income')).toHaveLength(5)
     expect(cats.every((c) => typeof c.systemKey === 'string')).toBe(true)
+    const food = mains.find((c) => c.systemKey === 'food')!
+    const subs = cats.filter((c) => c.parentId === food.id).sort((a, b) => a.sortOrder - b.sortOrder)
+    expect(subs.map((c) => c.systemKey)).toEqual(['groceries', 'restaurants', 'coffee_snacks', 'delivery'])
+    expect(subs.every((c) => c.kind === 'expense' && c.color === food.color)).toBe(true)
   })
 
   it('migrates a v1 database to v2 without losing data', async () => {
@@ -55,16 +61,21 @@ describe('database', () => {
     await v1.table('transactions').add({ id: 't', type: 'expense', amount: 1000, accountId: 'x', date: '2026-12-01' })
     v1.close()
 
-    const v2 = new FappDB(name)
-    await v2.open()
-    expect(v2.verno).toBe(2)
-    const cats = await v2.categories.toArray()
-    expect(cats.find((c) => c.id === 'a')?.systemKey).toBe('food')
-    expect(cats.find((c) => c.id === 'b')?.systemKey).toBeNull()
-    expect(cats.find((c) => c.id === 'c')?.systemKey).toBe('salary')
-    expect(cats).toHaveLength(3) // populate does not run on upgrade
-    expect(await v2.transactions.count()).toBe(1)
-    v2.close()
+    const v3 = new FappDB(name)
+    await v3.open()
+    expect(v3.verno).toBe(3)
+    const cats = await v3.categories.toArray()
+    const byId = (id: string) => cats.find((c) => c.id === id)
+    expect(byId('a')).toMatchObject({ systemKey: 'food', parentId: null, name: 'Alimentación' })
+    expect(byId('b')).toMatchObject({ systemKey: null, parentId: null, name: 'Mascotas' })
+    expect(byId('c')).toMatchObject({ systemKey: 'salary', parentId: null })
+    // Built-in mains get their default subcategories; custom ones get none.
+    expect(cats.filter((c) => c.parentId === 'a')).toHaveLength(4)
+    expect(cats.filter((c) => c.parentId === 'b')).toHaveLength(0)
+    expect(cats.filter((c) => c.parentId === 'c').map((c) => c.systemKey)).toEqual(['bonus'])
+    expect(cats).toHaveLength(3 + 4 + 1)
+    expect(await v3.transactions.get('t')).toMatchObject({ amount: 1000 })
+    v3.close()
     await Dexie.delete(name)
   })
 
@@ -129,15 +140,39 @@ describe('database', () => {
     expect(await db.accounts.count()).toBe(1)
   })
 
+  it('creates, moves and protects subcategories', async () => {
+    const cats = await db.categories.toArray()
+    const food = cats.find((c) => c.systemKey === 'food')!
+    const salary = cats.find((c) => c.systemKey === 'salary')!
+    const groceries = cats.find((c) => c.systemKey === 'groceries')!
+    const id = crypto.randomUUID()
+    const sub = await saveCategory({ id, name: 'Panadería', kind: 'income', icon: 'coffee', color: '#f97316', parentId: food.id })
+    expect(sub).toMatchObject({ parentId: food.id, kind: 'expense' }) // kind comes from the parent
+    // No nesting below a subcategory, no income parent for an expense with history, no self-parenting.
+    await expect(saveCategory({ id: crypto.randomUUID(), name: 'X', kind: 'expense', icon: 'coffee', color: '#000000', parentId: groceries.id })).rejects.toBeInstanceOf(AppError)
+    await expect(saveCategory({ id: food.id, name: 'Food', kind: 'expense', icon: 'utensils', color: '#f97316', parentId: salary.id })).rejects.toBeInstanceOf(AppError)
+    // A main category with subcategories can't be deleted.
+    await expect(deleteCategory(food.id)).rejects.toBeInstanceOf(AppError)
+    // A subcategory can be recorded on and then can't be deleted, only deactivated.
+    const { acc } = await setup()
+    await saveTransaction({ id: crypto.randomUUID(), type: 'expense', amount: 8_000, accountId: acc.id, categoryId: id, date: '2026-12-10' })
+    await expect(deleteCategory(id)).rejects.toBeInstanceOf(AppError)
+    // Moving a subcategory to another main category keeps its transactions.
+    const transport = cats.find((c) => c.systemKey === 'transport')!
+    await saveCategory({ id, name: 'Panadería', kind: 'expense', icon: 'coffee', color: '#f97316', parentId: transport.id })
+    expect((await db.categories.get(id))?.parentId).toBe(transport.id)
+    expect(await db.transactions.where('categoryId').equals(id).count()).toBe(1)
+  })
+
   it('exports every table in the JSON backup', async () => {
     const { acc, salary } = await setup()
     await saveTransaction({ id: crypto.randomUUID(), type: 'income', amount: 5_000_000, accountId: acc.id, categoryId: salary.id, date: '2026-12-01' })
     const b = await buildBackup()
     expect(b.format).toBe('fapp-backup')
-    expect(b.schemaVersion).toBe(2)
+    expect(b.schemaVersion).toBe(3)
     expect(b.data.accounts).toHaveLength(1)
     expect(b.data.transactions).toHaveLength(1)
-    expect(b.data.categories).toHaveLength(16)
+    expect(b.data.categories.filter((c) => !c.parentId)).toHaveLength(16)
     expect(JSON.parse(JSON.stringify(b))).toEqual(b)
   })
 })
