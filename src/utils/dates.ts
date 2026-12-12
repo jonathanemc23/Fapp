@@ -1,4 +1,5 @@
 /** Local-calendar date helpers. Dates are "YYYY-MM-DD" strings, compared lexicographically. */
+import { getLang, localeOf, t } from '@/i18n'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -40,14 +41,7 @@ export interface DateRange {
 
 export type PeriodPreset = 'this_month' | 'prev_month' | 'last_3' | 'last_6' | 'this_year' | 'custom'
 
-export const PERIOD_LABELS: Record<PeriodPreset, string> = {
-  this_month: 'Este mes',
-  prev_month: 'Mes anterior',
-  last_3: 'Últimos 3 meses',
-  last_6: 'Últimos 6 meses',
-  this_year: 'Este año',
-  custom: 'Personalizado',
-}
+export const PERIOD_PRESETS: PeriodPreset[] = ['this_month', 'prev_month', 'last_3', 'last_6', 'this_year', 'custom']
 
 /** Inclusive date range for a preset. "Last N months" includes the current month. */
 export function rangeForPreset(preset: Exclude<PeriodPreset, 'custom'>, today = new Date()): DateRange {
@@ -79,26 +73,32 @@ export function monthsBetween(start: string, end: string): string[] {
   return out
 }
 
-const dayFmt = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })
-const longDayFmt = new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })
-const monthFmt = new Intl.DateTimeFormat('es-CO', { month: 'short' })
-const monthYearFmt = new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric' })
+const fmtCache = new Map<string, Intl.DateTimeFormat>()
+function fmt(kind: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${getLang()}-${kind}`
+  let f = fmtCache.get(key)
+  if (!f) {
+    f = new Intl.DateTimeFormat(localeOf(), opts)
+    fmtCache.set(key, f)
+  }
+  return f
+}
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 export function formatDate(iso: string): string {
-  return dayFmt.format(parseISODate(iso))
+  return fmt('day', { day: 'numeric', month: 'short', year: 'numeric' }).format(parseISODate(iso))
 }
 export function formatMonthShort(key: string): string {
-  return monthFmt.format(parseISODate(`${key}-01`)).replace('.', '')
+  return fmt('month', { month: 'short' }).format(parseISODate(`${key}-01`)).replace('.', '')
 }
 export function formatMonthYear(key: string): string {
-  return monthYearFmt.format(parseISODate(`${key}-01`))
+  return capitalize(fmt('monthYear', { month: 'long', year: 'numeric' }).format(parseISODate(`${key}-01`)))
 }
-/** "Hoy", "Ayer" or "martes, 9 de diciembre". */
+/** "Today", "Yesterday" or "Tuesday, December 9". */
 export function formatDayHeading(iso: string, today = todayISO()): string {
-  if (iso === today) return 'Hoy'
+  if (iso === today) return t('date.today')
   const y = parseISODate(today)
   y.setDate(y.getDate() - 1)
-  if (iso === toISODate(y)) return 'Ayer'
-  const s = longDayFmt.format(parseISODate(iso))
-  return s.charAt(0).toUpperCase() + s.slice(1)
+  if (iso === toISODate(y)) return t('date.yesterday')
+  return capitalize(fmt('long', { weekday: 'long', day: 'numeric', month: 'long' }).format(parseISODate(iso)))
 }

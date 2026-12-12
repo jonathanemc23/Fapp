@@ -4,6 +4,8 @@ import type { SettingsMap } from '@/types/domain'
 export const DEFAULT_SETTINGS: SettingsMap = {
   primaryCurrency: 'COP',
   theme: 'system',
+  accent: 'blue',
+  language: 'en',
   lastExportAt: null,
 }
 

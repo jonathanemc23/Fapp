@@ -11,7 +11,7 @@ Only repositories (`src/db/repositories`) and services (`src/services`) touch it
 - **Atomic writes:** validations and writes run inside one Dexie transaction.
 - **No hard deletes of referenced data:** accounts and categories with movements can only be deactivated.
 
-## Tables (schema version 1)
+## Tables (schema version 2)
 
 | Table | Primary key | Indexes | Used from |
 | --- | --- | --- | --- |
@@ -39,5 +39,9 @@ Field definitions are the TypeScript interfaces in `src/types/domain.ts`.
 A credit card is an account of type `credit_card` whose balance is negative while there is debt.
 
 ## Migrations
+
+- v1: initial schema (Phase 1).
+- v2: built-in categories get `systemKey` so their names follow the app language. No index change.
+
 
 Never edit a released version. Add `this.version(n).stores({...}).upgrade(fn)` in `database.ts` and put `fn` in `src/db/migrations/v{n}.ts`, with a test that opens a database at version n−1, writes data, upgrades and checks it.

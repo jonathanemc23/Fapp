@@ -14,6 +14,7 @@ import { addMonths, parseISODate, toISODate, todayISO } from '@/utils/dates'
 import { TransactionRow } from '@/features/transactions/TransactionRow'
 import { CategoryBreakdown } from './CategoryBreakdown'
 import { BackupReminder } from '@/features/settings/BackupReminder'
+import { t } from '@/i18n'
 
 // Recharts is loaded in its own chunk so the first screen paints sooner.
 const MonthlyChart = lazy(() => import('./MonthlyChart').then((m) => ({ default: m.MonthlyChart })))
@@ -45,19 +46,19 @@ export function DashboardPage() {
     }
   }, [accounts, txs, rates, period, cur])
 
-  if (!data) return <PageHeader title="Inicio" />
+  if (!data) return <PageHeader title={t('home.title')} />
 
   if (accounts!.length === 0) {
     return (
       <>
-        <PageHeader title="Hola" subtitle="Te damos la bienvenida a Fapp" />
+        <PageHeader title={t('home.hello')} subtitle={t('home.welcome')} />
         <EmptyState
           icon={Wallet}
-          title="Empieza creando una cuenta"
-          text="Tus datos se guardan solo en este dispositivo. Crea tu primera cuenta y registra tus movimientos."
+          title={t('home.startTitle')}
+          text={t('home.startText')}
           action={
             <Link to="/mas/cuentas?nueva=1">
-              <Button>Crear cuenta</Button>
+              <Button>{t('sheet.createAccount')}</Button>
             </Link>
           }
         />
@@ -72,18 +73,18 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader title="Inicio" />
+      <PageHeader title={t('home.title')} />
       <BackupReminder />
 
       {/* Hero: net worth */}
       <Section className="px-5 pt-1">
-        <p className="text-[13px] font-medium text-muted">Patrimonio neto</p>
+        <p className="text-[13px] font-medium text-muted">{t('home.netWorth')}</p>
         <Money value={position.netWorth} currency={cur} tone={position.netWorth < 0 ? 'negative' : 'none'} className="block text-[40px] leading-tight font-bold tracking-tight" />
         <div className="mt-3 grid grid-cols-3 gap-2">
           {[
-            { label: 'Disponible', value: position.available },
-            { label: 'Activos', value: position.assets },
-            { label: 'Pasivos', value: position.liabilities, neg: true },
+            { label: t('home.available'), value: position.available },
+            { label: t('home.assets'), value: position.assets },
+            { label: t('home.liabilities'), value: position.liabilities, neg: true },
           ].map((k) => (
             <div key={k.label} className="rounded-2xl bg-surface px-3 py-2.5">
               <p className="text-[11px] font-medium text-muted">{k.label}</p>
@@ -94,7 +95,7 @@ export function DashboardPage() {
         {unconverted > 0 && (
           <p className="mt-3 flex items-start gap-1.5 text-xs text-warning">
             <TriangleAlert className="mt-px size-3.5 shrink-0" />
-            Hay saldos o movimientos en otra moneda sin tasa de cambio; no se incluyen en estos totales.
+            {t('home.unconverted')}
           </p>
         )}
       </Section>
@@ -104,46 +105,46 @@ export function DashboardPage() {
         <Panel className="mt-3 p-4">
           <div className="grid grid-cols-2 gap-y-3">
             <div>
-              <p className="text-[12px] font-medium text-muted">Ingresos</p>
+              <p className="text-[12px] font-medium text-muted">{t('home.income')}</p>
               <Money value={totals.income} currency={cur} tone="positive" className="text-lg font-semibold" />
             </div>
             <div>
-              <p className="text-[12px] font-medium text-muted">Gastos</p>
+              <p className="text-[12px] font-medium text-muted">{t('home.expenses')}</p>
               <Money value={totals.expenses} currency={cur} className="text-lg font-semibold" />
             </div>
             <div>
-              <p className="text-[12px] font-medium text-muted">Flujo neto</p>
+              <p className="text-[12px] font-medium text-muted">{t('home.netFlow')}</p>
               <Money value={totals.net} currency={cur} signed tone="auto" className="text-lg font-semibold" />
             </div>
             <div>
-              <p className="text-[12px] font-medium text-muted">Tasa de ahorro</p>
+              <p className="text-[12px] font-medium text-muted">{t('home.savingsRate')}</p>
               <p className={`num text-lg font-semibold ${savingsPct !== null && savingsPct < 0 ? 'text-negative' : ''}`}>{savingsPct === null ? '—' : `${savingsPct}%`}</p>
             </div>
           </div>
           {savingsPct !== null && (
             <div className="mt-3">
-              <div className="h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={savingsPct} aria-valuemin={0} aria-valuemax={100} aria-label="Progreso de ahorro">
+              <div className="h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={savingsPct} aria-valuemin={0} aria-valuemax={100} aria-label={t('home.savingsProgress')}>
                 <div className="h-full rounded-full bg-positive transition-all" style={{ width: `${Math.min(100, Math.max(0, savingsPct))}%` }} />
               </div>
               <p className="mt-1.5 text-xs text-muted">
-                {savingsPct >= 0 ? `Ahorraste el ${savingsPct}% de tus ingresos en este periodo.` : 'Gastaste más de lo que ingresó en este periodo.'}
+                {savingsPct >= 0 ? t('home.savedPct', { pct: savingsPct }) : t('home.overspent')}
               </p>
             </div>
           )}
         </Panel>
       </Section>
 
-      <Section title="Gastos por categoría">
+      <Section title={t('home.byCategory')}>
         <Panel className="p-4">
           {spending.length ? (
             <CategoryBreakdown items={spending} categories={catMap} currency={cur} limit={6} />
           ) : (
-            <p className="py-4 text-center text-sm text-muted">Sin gastos en este periodo.</p>
+            <p className="py-4 text-center text-sm text-muted">{t('home.noExpenses')}</p>
           )}
         </Panel>
       </Section>
 
-      <Section title="Evolución mensual">
+      <Section title={t('home.monthly')}>
         <Panel className="p-4">
           <Suspense fallback={<div className="h-[224px]" />}>
             <MonthlyChart data={series} currency={cur} />
@@ -152,11 +153,11 @@ export function DashboardPage() {
       </Section>
 
       <Section
-        title="Movimientos recientes"
+        title={t('home.recent')}
         action={
           recent.length > 0 && (
             <Link to="/movimientos" className="flex items-center text-sm font-medium text-primary">
-              Ver todos <ChevronRight className="size-4" />
+              {t('home.seeAll')} <ChevronRight className="size-4" />
             </Link>
           )
         }
@@ -169,7 +170,7 @@ export function DashboardPage() {
           </Panel>
         ) : (
           <Panel>
-            <EmptyState icon={ChartPie} title="Sin movimientos todavía" text="Toca + para registrar tu primer gasto o ingreso." action={<Button onClick={() => openSheet()}>Registrar movimiento</Button>} />
+            <EmptyState icon={ChartPie} title={t('home.noTxTitle')} text={t('home.noTxText')} action={<Button onClick={() => openSheet()}>{t('home.recordTx')}</Button>} />
           </Panel>
         )}
       </Section>

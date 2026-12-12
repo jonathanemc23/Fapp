@@ -2,6 +2,7 @@ import { Drawer as Vaul } from 'vaul'
 import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/utils/cn'
+import { t } from '@/i18n'
 
 // Bottom sheet (shadcn/ui Drawer pattern over vaul): the iPhone-native way to show forms.
 export function Sheet({
@@ -33,7 +34,7 @@ export function Sheet({
           <div className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-border" />
           <div className="flex items-center justify-between px-5 pt-3 pb-2">
             <Vaul.Title className="text-lg font-semibold tracking-tight">{title}</Vaul.Title>
-            <Vaul.Close className="grid size-9 place-items-center rounded-full bg-surface-2 text-muted" aria-label="Cerrar">
+            <Vaul.Close className="grid size-9 place-items-center rounded-full bg-surface-2 text-muted" aria-label={t('common.close')}>
               <X className="size-4.5" />
             </Vaul.Close>
           </div>

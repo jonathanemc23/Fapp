@@ -3,6 +3,7 @@ import { HardDriveDownload } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/db/database'
 import { useSettings } from '@/app/SettingsProvider'
+import { t } from '@/i18n'
 
 const DAYS = 14
 
@@ -17,8 +18,8 @@ export function BackupReminder() {
     <Link to="/mas/ajustes" className="mx-5 mb-3 flex items-center gap-3 rounded-2xl bg-warning/10 px-4 py-3 text-sm">
       <HardDriveDownload className="size-5 shrink-0 text-warning" />
       <span className="flex-1">
-        <span className="font-semibold">{lastExportAt ? `Tu último respaldo tiene ${Math.floor(age)} días.` : 'Aún no has hecho un respaldo.'}</span>{' '}
-        <span className="text-muted">Exporta una copia de tus datos.</span>
+        <span className="font-semibold">{lastExportAt ? t('reminder.days', { days: Math.floor(age) }) : t('reminder.never')}</span>{' '}
+        <span className="text-muted">{t('reminder.cta')}</span>
       </span>
     </Link>
   )

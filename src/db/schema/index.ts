@@ -15,4 +15,4 @@ export const SCHEMA_V1 = {
   settings: 'key',
 } as const
 
-export const CURRENT_SCHEMA_VERSION = 1
+export const CURRENT_SCHEMA_VERSION = 2

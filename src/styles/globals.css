@@ -98,3 +98,21 @@ textarea {
   to { opacity: 1; transform: none; }
 }
 .animate-in { animation: fade-slide-in 180ms ease-out; }
+
+/* Color themes: only the accent changes; income/expense colours keep their meaning. */
+[data-accent='emerald'] { --primary: #059669; }
+[data-accent='violet'] { --primary: #7c3aed; }
+[data-accent='rose'] { --primary: #e11d48; }
+[data-accent='amber'] { --primary: #c2410c; }
+[data-accent='teal'] { --primary: #0d9488; }
+[data-accent='graphite'] { --primary: #334155; }
+.dark[data-accent='emerald'] { --primary: #10b981; }
+.dark[data-accent='violet'] { --primary: #8b5cf6; }
+.dark[data-accent='rose'] { --primary: #f43f5e; }
+.dark[data-accent='amber'] { --primary: #f97316; }
+.dark[data-accent='teal'] { --primary: #14b8a6; }
+.dark[data-accent='graphite'] { --primary: #94a3b8; --primary-ink: #0b0f17; }
+
+/* Accent-tinted backgrounds for a fuller theme feel. */
+:root:not(.dark)[data-accent] { --bg: color-mix(in srgb, var(--primary) 4%, #f6f7f9); --surface-2: color-mix(in srgb, var(--primary) 7%, #eef1f5); }
+.dark[data-accent] { --bg: color-mix(in srgb, var(--primary) 5%, #0b0f17); --surface: color-mix(in srgb, var(--primary) 6%, #131a25); --surface-2: color-mix(in srgb, var(--primary) 9%, #1b2331); }

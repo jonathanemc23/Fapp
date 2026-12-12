@@ -1,15 +1,16 @@
 import { Target } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { EmptyState } from '@/components/common/EmptyState'
+import { t } from '@/i18n'
 
 export function BudgetsPage() {
   return (
     <>
-      <PageHeader title="Presupuestos" />
+      <PageHeader title={t('budgets.title')} />
       <EmptyState
         icon={Target}
-        title="Disponible en la próxima versión"
-        text="Podrás definir límites mensuales por categoría y ver cuánto llevas gastado. Esta sección llega en la Fase 2."
+        title={t('budgets.soonTitle')}
+        text={t('budgets.soonText')}
       />
     </>
   )

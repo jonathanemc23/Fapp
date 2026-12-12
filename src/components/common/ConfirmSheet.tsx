@@ -1,5 +1,6 @@
 import { Sheet } from '@/components/ui/drawer'
 import { Button } from '@/components/ui/button'
+import { t } from '@/i18n'
 
 export function ConfirmSheet({
   open,
@@ -24,7 +25,7 @@ export function ConfirmSheet({
           {confirmLabel}
         </Button>
         <Button variant="secondary" size="lg" onClick={() => onOpenChange(false)}>
-          Cancelar
+          {t('common.cancel')}
         </Button>
       </div>
     </Sheet>

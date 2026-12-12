@@ -1,5 +1,6 @@
 import { COLORS, ICONS, ICON_NAMES } from './icons'
 import { cn } from '@/utils/cn'
+import { t } from '@/i18n'
 
 export function IconColorPicker({
   icon,
@@ -15,13 +16,13 @@ export function IconColorPicker({
   return (
     <div className="space-y-4">
       <div>
-        <p className="mb-2 text-[13px] font-medium text-muted">Color</p>
+        <p className="mb-2 text-[13px] font-medium text-muted">{t('cat.color')}</p>
         <div className="flex flex-wrap gap-2.5">
           {COLORS.map((c) => (
             <button
               key={c}
               type="button"
-              aria-label={`Color ${c}`}
+              aria-label={c}
               aria-pressed={c === color}
               onClick={() => onColor(c)}
               className={cn('size-8 rounded-full ring-offset-2 ring-offset-bg transition', c === color && 'ring-2')}
@@ -31,7 +32,7 @@ export function IconColorPicker({
         </div>
       </div>
       <div>
-        <p className="mb-2 text-[13px] font-medium text-muted">Ícono</p>
+        <p className="mb-2 text-[13px] font-medium text-muted">{t('cat.icon')}</p>
         <div className="grid grid-cols-7 gap-2">
           {ICON_NAMES.map((name) => {
             const Icon = ICONS[name]

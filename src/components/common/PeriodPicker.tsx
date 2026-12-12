@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
-import { PERIOD_LABELS, rangeForPreset, todayISO, type DateRange, type PeriodPreset } from '@/utils/dates'
+import { PERIOD_PRESETS, rangeForPreset, todayISO, type DateRange, type PeriodPreset } from '@/utils/dates'
 import { cn } from '@/utils/cn'
+import { t } from '@/i18n'
 
 export interface PeriodState {
   preset: PeriodPreset
@@ -18,17 +19,17 @@ export function PeriodPicker({ value, onChange }: { value: PeriodState; onChange
   return (
     <div>
       <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
-        {(Object.keys(PERIOD_LABELS) as PeriodPreset[]).map((p) => (
+        {PERIOD_PRESETS.map((p) => (
           <button
             key={p}
             type="button"
             onClick={() => onChange(p === 'custom' ? { preset: p, range: custom } : { preset: p, range: rangeForPreset(p) })}
             className={cn(
               'h-8 shrink-0 rounded-full px-3.5 text-[13px] font-medium transition',
-              value.preset === p ? 'bg-ink text-bg' : 'bg-surface text-muted',
+              value.preset === p ? 'bg-primary text-primary-ink' : 'bg-surface text-muted',
             )}
           >
-            {PERIOD_LABELS[p]}
+            {t(`period.${p}`)}
           </button>
         ))}
       </div>
@@ -36,7 +37,7 @@ export function PeriodPicker({ value, onChange }: { value: PeriodState; onChange
         <div className="mt-3 grid grid-cols-2 gap-3">
           <Input
             type="date"
-            aria-label="Desde"
+            aria-label={t('period.from')}
             value={custom.start}
             max={custom.end}
             onChange={(e) => {
@@ -48,7 +49,7 @@ export function PeriodPicker({ value, onChange }: { value: PeriodState; onChange
           />
           <Input
             type="date"
-            aria-label="Hasta"
+            aria-label={t('period.to')}
             value={custom.end}
             min={custom.start}
             onChange={(e) => {

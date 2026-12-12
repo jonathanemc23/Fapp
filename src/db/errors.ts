@@ -1,23 +1,22 @@
-/** Error with a message safe to show to the user (Spanish). Never contains financial data. */
+import { t, type MessageKey } from '@/i18n'
+
+/** Error whose message is a translation key, safe to show to the user. Never contains financial data. */
 export class AppError extends Error {
-  readonly code: string
-  constructor(message: string, code = 'app_error') {
-    super(message)
-    this.code = code
+  readonly key: MessageKey
+  constructor(key: MessageKey) {
+    super(key)
     this.name = 'AppError'
+    this.key = key
   }
 }
 
-/** Turns storage/Dexie failures into clear Spanish messages. */
+/** Turns storage/Dexie failures into a clear message in the current language. */
 export function toUserMessage(err: unknown): string {
-  if (err instanceof AppError) return err.message
-  const name = (err as { name?: string; inner?: { name?: string } })?.name
+  if (err instanceof AppError) return t(err.key)
+  const name = (err as { name?: string })?.name
   const inner = (err as { inner?: { name?: string } })?.inner?.name
-  if (name === 'QuotaExceededError' || inner === 'QuotaExceededError')
-    return 'El almacenamiento del dispositivo está lleno. Libera espacio y vuelve a intentarlo.'
-  if (name === 'ConstraintError' || inner === 'ConstraintError')
-    return 'Ese registro ya existe.'
-  if (name === 'DatabaseClosedError' || name === 'OpenFailedError' || name === 'InvalidStateError')
-    return 'No se pudo abrir la base de datos local. Cierra y vuelve a abrir la app.'
-  return 'No se pudo guardar el cambio. Tus datos anteriores siguen intactos.'
+  if (name === 'QuotaExceededError' || inner === 'QuotaExceededError') return t('err.quota')
+  if (name === 'ConstraintError' || inner === 'ConstraintError') return t('err.constraint')
+  if (name === 'DatabaseClosedError' || name === 'OpenFailedError' || name === 'InvalidStateError') return t('err.dbClosed')
+  return t('err.generic')
 }

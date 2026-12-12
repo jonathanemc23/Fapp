@@ -7,9 +7,9 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { IconBadge } from '@/components/common/icons'
 import { Money } from '@/components/common/Money'
 import { useAccounts, useBalances, useTransactions } from '@/hooks/useData'
-import { ACCOUNT_TYPE_LABELS } from '@/services/accounts/accountService'
 import type { Account } from '@/types/domain'
 import { AccountSheet } from './AccountSheet'
+import { t } from '@/i18n'
 
 export function AccountsPage() {
   const accounts = useAccounts()
@@ -36,13 +36,13 @@ export function AccountsPage() {
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-medium">{a.name}</span>
           <span className="block text-[13px] text-muted">
-            {ACCOUNT_TYPE_LABELS[a.type]} · {a.currency}
+            {t(`acc.types.${a.type}`)} · {a.currency}
           </span>
         </span>
       </button>
       <Link to={`/movimientos?cuenta=${a.id}`} className="text-right">
         <Money value={balances?.get(a.id) ?? 0} currency={a.currency} tone={(balances?.get(a.id) ?? 0) < 0 ? 'negative' : 'none'} className="block text-[15px] font-semibold" />
-        <span className="text-[11px] text-primary">Ver movimientos</span>
+        <span className="text-[11px] text-primary">{t('acc.viewTx')}</span>
       </Link>
     </div>
   )
@@ -50,20 +50,20 @@ export function AccountsPage() {
   return (
     <>
       <PageHeader
-        title="Cuentas"
+        title={t('acc.title')}
         back
         action={
           <Button size="sm" onClick={openNew}>
-            <Plus /> Nueva
+            <Plus /> {t('common.new')}
           </Button>
         }
       />
       {accounts && accounts.length === 0 ? (
         <EmptyState
           icon={Wallet}
-          title="Crea tu primera cuenta"
-          text="Agrega tus cuentas de ahorros, efectivo, billeteras digitales o tarjetas de crédito."
-          action={<Button onClick={openNew}>Crear cuenta</Button>}
+          title={t('acc.emptyTitle')}
+          text={t('acc.emptyText')}
+          action={<Button onClick={openNew}>{t('sheet.createAccount')}</Button>}
         />
       ) : (
         <>
@@ -73,7 +73,7 @@ export function AccountsPage() {
             </Section>
           )}
           {inactive.length > 0 && (
-            <Section title="Inactivas">
+            <Section title={t('acc.inactive')}>
               <Panel className="divide-y divide-border opacity-70">{inactive.map(row)}</Panel>
             </Section>
           )}

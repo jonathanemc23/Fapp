@@ -21,10 +21,10 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'Fapp · Finanzas personales',
+        name: 'Fapp · Personal finance',
         short_name: 'Fapp',
-        description: 'Finanzas personales, privadas y sin conexión.',
-        lang: 'es-CO',
+        description: 'Private, offline-first personal finance.',
+        lang: 'en',
         start_url: '.',
         scope: '.',
         display: 'standalone',

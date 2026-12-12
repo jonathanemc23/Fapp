@@ -6,14 +6,7 @@ import { isValidISODate } from '@/utils/dates'
 import { nowISO } from '@/utils/ids'
 import { MAX_MINOR } from '@/utils/money'
 
-export const ACCOUNT_TYPE_LABELS: Record<Account['type'], string> = {
-  cash: 'Efectivo',
-  checking: 'Cuenta corriente',
-  savings: 'Cuenta de ahorros',
-  wallet: 'Billetera digital',
-  credit_card: 'Tarjeta de crédito',
-  other: 'Otra',
-}
+export const ACCOUNT_TYPES: Account['type'][] = ['cash', 'checking', 'savings', 'wallet', 'credit_card', 'other']
 
 const accountSchema = z.object({
   id: z.uuid(),
@@ -31,13 +24,13 @@ export type AccountInput = z.input<typeof accountSchema>
 
 export async function saveAccount(input: AccountInput): Promise<Account> {
   const parsed = accountSchema.safeParse(input)
-  if (!parsed.success) throw new AppError('Revisa el nombre y el saldo inicial de la cuenta.', 'invalid_input')
+  if (!parsed.success) throw new AppError('err.invalidAccount')
   const data = parsed.data
   return db.transaction('rw', db.accounts, db.transactions, async () => {
     const existing = await db.accounts.get(data.id)
     if (existing && existing.currency !== data.currency) {
       const used = await db.transactions.where('accountId').equals(data.id).count()
-      if (used > 0) throw new AppError('No se puede cambiar la moneda de una cuenta con movimientos.', 'currency_locked')
+      if (used > 0) throw new AppError('err.currencyLocked')
     }
     const now = nowISO()
     const account: Account = { ...data, createdAt: existing?.createdAt ?? now, updatedAt: now }
@@ -56,7 +49,7 @@ export async function deleteAccount(id: string): Promise<void> {
     const used =
       (await db.transactions.where('accountId').equals(id).count()) +
       (await db.transactions.where('toAccountId').equals(id).count())
-    if (used > 0) throw new AppError('La cuenta tiene movimientos. Desactívala en lugar de eliminarla.', 'in_use')
+    if (used > 0) throw new AppError('err.accountInUse')
     await db.accounts.delete(id)
   })
 }

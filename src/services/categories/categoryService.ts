@@ -11,23 +11,24 @@ const categorySchema = z.object({
   icon: z.string().max(40),
   color: z.string().regex(/^#[0-9a-f]{6}$/i),
   isActive: z.boolean().default(true),
+  systemKey: z.string().nullable().optional(),
 })
 
 export type CategoryInput = z.input<typeof categorySchema>
 
 export async function saveCategory(input: CategoryInput): Promise<Category> {
   const parsed = categorySchema.safeParse(input)
-  if (!parsed.success) throw new AppError('Escribe un nombre para la categoría.', 'invalid_input')
+  if (!parsed.success) throw new AppError('err.invalidCategory')
   const data = parsed.data
   return db.transaction('rw', db.categories, db.transactions, async () => {
     const existing = await db.categories.get(data.id)
     if (existing && existing.kind !== data.kind) {
       const used = await db.transactions.where('categoryId').equals(data.id).count()
-      if (used > 0) throw new AppError('No se puede cambiar el tipo de una categoría con movimientos.', 'kind_locked')
+      if (used > 0) throw new AppError('err.kindLocked')
     }
     const now = nowISO()
     const sortOrder = existing?.sortOrder ?? (await db.categories.where('kind').equals(data.kind).count())
-    const category: Category = { ...data, sortOrder, createdAt: existing?.createdAt ?? now, updatedAt: now }
+    const category: Category = { ...data, systemKey: data.systemKey ?? null, sortOrder, createdAt: existing?.createdAt ?? now, updatedAt: now }
     await db.categories.put(category)
     return category
   })
@@ -40,7 +41,7 @@ export async function setCategoryActive(id: string, isActive: boolean): Promise<
 export async function deleteCategory(id: string): Promise<void> {
   await db.transaction('rw', db.categories, db.transactions, async () => {
     const used = await db.transactions.where('categoryId').equals(id).count()
-    if (used > 0) throw new AppError('La categoría tiene movimientos. Desactívala en lugar de eliminarla.', 'in_use')
+    if (used > 0) throw new AppError('err.categoryInUse')
     await db.categories.delete(id)
   })
 }

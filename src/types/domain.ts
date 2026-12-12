@@ -33,6 +33,8 @@ export interface Category {
   color: string
   isActive: boolean
   sortOrder: number
+  /** Set for built-in categories so their name follows the app language; cleared when renamed. */
+  systemKey?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -118,9 +120,15 @@ export interface ExchangeRate {
 
 export type ThemePreference = 'system' | 'light' | 'dark'
 
+export type Accent = 'blue' | 'emerald' | 'violet' | 'rose' | 'amber' | 'teal' | 'graphite'
+
+export type Language = 'en' | 'es'
+
 export interface SettingsMap {
   primaryCurrency: CurrencyCode
   theme: ThemePreference
+  accent: Accent
+  language: Language
   lastExportAt: string | null
 }
 

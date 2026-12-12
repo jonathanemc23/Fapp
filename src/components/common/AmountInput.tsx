@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { CurrencyCode } from '@/types/domain'
 import { CURRENCIES, minorToInput, parseAmountInput } from '@/utils/money'
 import { cn } from '@/utils/cn'
+import { t } from '@/i18n'
 
 /** Large amount field that formats as you type ("1.250.000") and reports minor units. */
 export function AmountInput({
@@ -49,7 +50,7 @@ export function AmountInput({
             onChange(p ? p.minor * (negative ? 1 : -1) : null)
           }}
           className="num mr-1 rounded-lg bg-surface-2 px-2 text-2xl font-semibold text-muted"
-          aria-label="Cambiar signo"
+          aria-label={t('amount.sign')}
         >
           {negative ? '−' : '+'}
         </button>
@@ -62,7 +63,7 @@ export function AmountInput({
         enterKeyHint="done"
         autoComplete="off"
         placeholder="0"
-        aria-label={`Monto en ${currency}`}
+        aria-label={t('amount.aria', { currency })}
         value={text}
         onChange={(e) => {
           if (e.target.value === '') {

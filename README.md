@@ -3,7 +3,8 @@
 Fapp is a personal finance app that runs as a Progressive Web App. It works offline, installs on an iPhone from Safari, and keeps every financial record in the device's own database (IndexedDB). There is no server, no account and no subscription.
 
 - **Live app:** https://jonathanemc23.github.io/Fapp/
-- **Interface language:** Spanish (Colombia), default currency COP
+- **Interface language:** English (default) or Spanish, switchable in Settings; default currency COP
+- **Themes:** light, dark or system, plus 7 color themes (Ocean, Emerald, Teal, Violet, Rose, Amber, Graphite)
 - **Status:** Phase 1 (MVP): accounts, categories, income and expenses, dashboard, statistics, JSON export
 
 ## Features (Phase 1)
@@ -11,9 +12,9 @@ Fapp is a personal finance app that runs as a Progressive Web App. It works offl
 - Inicio: net worth, available balance, assets, liabilities, monthly income, expenses, net cash flow, savings rate, spending by category, 6-month evolution and recent movements, with a period selector.
 - Movimientos: quick-add bottom sheet, edit, delete with confirmation, search, filters (type, account, category, dates) and sorting.
 - Cuentas: multiple accounts (cash, checking, savings, wallet, credit card, other) in COP, USD or EUR, with balances computed from the opening balance and movements.
-- Categorías: 16 default categories in Spanish, plus create, edit, icon, color and deactivate.
+- Categorías: 16 default categories (names follow the app language until you rename them), plus create, edit, icon, color and deactivate.
 - Estadísticas: income vs. expenses per month, monthly summary table, breakdown by category.
-- Ajustes: light/dark/system theme, primary currency, persistent-storage status, JSON export.
+- Settings: language (English/Español), light/dark/system mode, color theme, primary currency, persistent-storage status, JSON export.
 - PWA: installable, offline after the first visit, update banner.
 
 ## Requirements
@@ -62,6 +63,10 @@ UI (src/features, src/components)
 - Amounts in another currency are converted only with an explicit exchange rate; without one they are left out of totals and the UI warns.
 
 More detail: [docs/database.md](docs/database.md) and [docs/backup.md](docs/backup.md). The full plan is in the project's planning document.
+
+## Translations
+
+All interface text lives in `src/i18n/en.ts` (keys) and `src/i18n/es.ts`. Spanish must define every English key, which TypeScript enforces.
 
 ## Privacy
 

@@ -1,13 +1,19 @@
 import type { CurrencyCode } from '@/types/domain'
+import { getLang, localeOf, type Lang } from '@/i18n'
 
 /**
  * Money helpers. Amounts are integers in minor units, so arithmetic is exact.
  * COP is handled with 0 decimals (how Colombians actually use it), USD/EUR with 2.
  */
-export const CURRENCIES: Record<CurrencyCode, { decimals: number; label: string }> = {
-  COP: { decimals: 0, label: 'Peso colombiano' },
-  USD: { decimals: 2, label: 'Dólar estadounidense' },
-  EUR: { decimals: 2, label: 'Euro' },
+export const CURRENCIES: Record<CurrencyCode, { decimals: number }> = {
+  COP: { decimals: 0 },
+  USD: { decimals: 2 },
+  EUR: { decimals: 2 },
+}
+
+/** Grouping and decimal marks per language: en 1,250,000.50 · es 1.250.000,50 */
+export function separators(lang: Lang = getLang()) {
+  return lang === 'es' ? { group: '.', decimal: ',' } : { group: ',', decimal: '.' }
 }
 
 export const CURRENCY_CODES = Object.keys(CURRENCIES) as CurrencyCode[]
@@ -16,14 +22,16 @@ export const CURRENCY_CODES = Object.keys(CURRENCIES) as CurrencyCode[]
 export const MAX_MINOR = 999_999_999_999
 
 const formatters = new Map<string, Intl.NumberFormat>()
-function formatter(currency: CurrencyCode, compact: boolean): Intl.NumberFormat {
-  const key = `${currency}-${compact}`
+function formatter(currency: CurrencyCode, compact: boolean, lang: Lang): Intl.NumberFormat {
+  const key = `${lang}-${currency}-${compact}`
   let f = formatters.get(key)
   if (!f) {
     const d = CURRENCIES[currency].decimals
-    f = new Intl.NumberFormat('es-CO', {
+    f = new Intl.NumberFormat(localeOf(lang), {
       style: 'currency',
       currency,
+      // "$" rather than "COP"; each account already shows its currency code.
+      currencyDisplay: 'narrowSymbol',
       ...(compact
         ? { notation: 'compact', maximumFractionDigits: 1 }
         : { minimumFractionDigits: d, maximumFractionDigits: d }),
@@ -37,13 +45,13 @@ export function toMajor(minor: number, currency: CurrencyCode): number {
   return minor / 10 ** CURRENCIES[currency].decimals
 }
 
-/** Formats minor units, e.g. formatMoney(1250000, 'COP') → "$ 1.250.000". */
+/** Formats minor units, e.g. formatMoney(1250000, 'COP') → "COP 1,250,000" (en) or "$ 1.250.000" (es). */
 export function formatMoney(
   minor: number,
   currency: CurrencyCode,
-  opts: { compact?: boolean; signed?: boolean } = {},
+  opts: { compact?: boolean; signed?: boolean; lang?: Lang } = {},
 ): string {
-  const text = formatter(currency, !!opts.compact).format(toMajor(Math.abs(minor), currency))
+  const text = formatter(currency, !!opts.compact, opts.lang ?? getLang()).format(toMajor(Math.abs(minor), currency))
   if (minor < 0) return `−${text}`
   if (opts.signed && minor > 0) return `+${text}`
   return text
@@ -51,14 +59,15 @@ export function formatMoney(
 
 /**
  * Parses what the user typed into an amount field.
- * Colombian convention: "." groups thousands and "," marks decimals, but a "." typed
- * from an English keyboard is also accepted as decimal mark when it can't be a
- * thousands separator (fewer than 3 digits after it).
+ * Either "." or "," is accepted as decimal mark when it can't be a thousands
+ * separator (at most 2 digits after it), so both 1.250,50 and 1,250.50 work
+ * whatever the keyboard. The display uses the current language's marks.
  * Returns { minor, display } or null if nothing valid was typed.
  */
 export function parseAmountInput(
   raw: string,
   currency: CurrencyCode,
+  lang: Lang = getLang(),
 ): { minor: number; display: string } | null {
   const decimals = CURRENCIES[currency].decimals
   const cleaned = raw.replace(/[^\d.,]/g, '')
@@ -84,17 +93,19 @@ export function parseAmountInput(
   const minor = Number(intDigits + frac)
   if (!Number.isSafeInteger(minor) || minor > MAX_MINOR) return null
 
-  const grouped = intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-  const display = fracDigits !== null ? `${grouped},${fracDigits}` : grouped
+  const sep = separators(lang)
+  const grouped = intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, sep.group)
+  const display = fracDigits !== null ? `${grouped}${sep.decimal}${fracDigits}` : grouped
   return { minor, display }
 }
 
 /** Converts minor units into the editable display used by parseAmountInput. */
-export function minorToInput(minor: number, currency: CurrencyCode): string {
+export function minorToInput(minor: number, currency: CurrencyCode, lang: Lang = getLang()): string {
+  const sep = separators(lang)
   const d = CURRENCIES[currency].decimals
   const abs = Math.abs(minor)
-  const int = Math.floor(abs / 10 ** d).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  const int = Math.floor(abs / 10 ** d).toString().replace(/\B(?=(\d{3})+(?!\d))/g, sep.group)
   if (d === 0) return int
   const frac = (abs % 10 ** d).toString().padStart(d, '0')
-  return frac === '00' ? int : `${int},${frac}`
+  return frac === '00' ? int : `${int}${sep.decimal}${frac}`
 }

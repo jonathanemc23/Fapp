@@ -37,15 +37,15 @@ const CATEGORY_KIND: Record<TransactionType, 'income' | 'expense' | null> = {
  */
 export async function saveTransaction(input: TransactionInput): Promise<Transaction> {
   const parsed = transactionInputSchema.safeParse(input)
-  if (!parsed.success) throw new AppError('Revisa el monto, la fecha y los campos obligatorios.', 'invalid_input')
+  if (!parsed.success) throw new AppError('err.invalidTx')
   const data = parsed.data
 
   return db.transaction('rw', db.transactions, db.accounts, db.categories, async () => {
     const existing = await db.transactions.get(data.id)
     const account = await db.accounts.get(data.accountId)
-    if (!account) throw new AppError('La cuenta seleccionada no existe.', 'account_missing')
+    if (!account) throw new AppError('err.accountMissing')
     if (!account.isActive && existing?.accountId !== account.id)
-      throw new AppError('La cuenta seleccionada está inactiva.', 'account_inactive')
+      throw new AppError('err.accountInactive')
 
     const kind = CATEGORY_KIND[data.type]
     let toAccountId: string | null = null
@@ -53,19 +53,19 @@ export async function saveTransaction(input: TransactionInput): Promise<Transact
     let categoryId: string | null = null
 
     if (kind) {
-      if (!data.categoryId) throw new AppError('Elige una categoría.', 'category_required')
+      if (!data.categoryId) throw new AppError('err.categoryRequired')
       const category = await db.categories.get(data.categoryId)
-      if (!category) throw new AppError('La categoría seleccionada no existe.', 'category_missing')
-      if (category.kind !== kind) throw new AppError('La categoría no corresponde al tipo de movimiento.', 'category_kind')
+      if (!category) throw new AppError('err.categoryMissing')
+      if (category.kind !== kind) throw new AppError('err.categoryKind')
       categoryId = category.id
     } else {
       if (!data.toAccountId || data.toAccountId === data.accountId)
-        throw new AppError('Elige una cuenta de destino distinta.', 'transfer_target')
+        throw new AppError('err.transferTarget')
       const target = await db.accounts.get(data.toAccountId)
-      if (!target) throw new AppError('La cuenta de destino no existe.', 'account_missing')
+      if (!target) throw new AppError('err.accountMissing')
       toAccountId = target.id
       toAmount = target.currency === account.currency ? data.amount : data.toAmount
-      if (toAmount === null) throw new AppError('Indica el monto recibido en la cuenta de destino.', 'to_amount_required')
+      if (toAmount === null) throw new AppError('err.toAmountRequired')
     }
 
     const now = nowISO()

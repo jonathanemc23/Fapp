@@ -11,11 +11,12 @@ import { IconColorPicker } from '@/components/common/IconColorPicker'
 import { useToast } from '@/app/ToastProvider'
 import { useSettings } from '@/app/SettingsProvider'
 import { toUserMessage } from '@/db/errors'
-import { ACCOUNT_TYPE_LABELS, deleteAccount, saveAccount } from '@/services/accounts/accountService'
+import { ACCOUNT_TYPES, deleteAccount, saveAccount } from '@/services/accounts/accountService'
 import type { Account, AccountType, CurrencyCode } from '@/types/domain'
 import { todayISO } from '@/utils/dates'
 import { newId } from '@/utils/ids'
-import { CURRENCIES, CURRENCY_CODES } from '@/utils/money'
+import { CURRENCY_CODES } from '@/utils/money'
+import { t } from '@/i18n'
 
 const TYPE_ICON: Record<AccountType, string> = {
   cash: 'banknote',
@@ -60,7 +61,7 @@ export function AccountSheet({ open, onOpenChange, edit }: { open: boolean; onOp
         icon,
         color,
       })
-      toast(edit ? 'Cuenta actualizada' : 'Cuenta creada')
+      toast(edit ? t('acc.updated') : t('acc.created'))
       onOpenChange(false)
     } catch (e) {
       toast(toUserMessage(e), 'error')
@@ -72,7 +73,7 @@ export function AccountSheet({ open, onOpenChange, edit }: { open: boolean; onOp
   async function remove() {
     try {
       await deleteAccount(id)
-      toast('Cuenta eliminada')
+      toast(t('acc.deleted'))
       setConfirm(false)
       onOpenChange(false)
     } catch (e) {
@@ -86,16 +87,16 @@ export function AccountSheet({ open, onOpenChange, edit }: { open: boolean; onOp
       <Sheet
         open={open}
         onOpenChange={onOpenChange}
-        title={edit ? 'Editar cuenta' : 'Nueva cuenta'}
+        title={edit ? t('acc.edit') : t('acc.new')}
         footer={
           <div className="flex gap-2">
             {edit && (
-              <Button variant="danger" size="lg" className="w-14 px-0" aria-label="Eliminar cuenta" onClick={() => setConfirm(true)}>
+              <Button variant="danger" size="lg" className="w-14 px-0" aria-label={t('acc.deleteConfirm')} onClick={() => setConfirm(true)}>
                 <Trash2 />
               </Button>
             )}
             <Button size="lg" className="flex-1" disabled={!name.trim() || saving} onClick={save}>
-              {saving ? 'Guardando…' : 'Guardar'}
+              {saving ? t('common.saving') : t('common.save')}
             </Button>
           </div>
         }
@@ -103,10 +104,10 @@ export function AccountSheet({ open, onOpenChange, edit }: { open: boolean; onOp
         <div className="space-y-4 pb-2">
           <div className="flex items-center gap-3">
             <IconBadge icon={icon} color={color} size="lg" />
-            <Input aria-label="Nombre de la cuenta" placeholder="Ej. Bancolombia ahorros" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoFocus={!edit} />
+            <Input aria-label={t('acc.name')} placeholder={t('acc.namePlaceholder')} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoFocus={!edit} />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Tipo" htmlFor="acc-type">
+            <Field label={t('acc.type')} htmlFor="acc-type">
               <Select
                 id="acc-type"
                 value={type}
@@ -116,44 +117,44 @@ export function AccountSheet({ open, onOpenChange, edit }: { open: boolean; onOp
                   setType(t)
                 }}
               >
-                {Object.entries(ACCOUNT_TYPE_LABELS).map(([k, v]) => (
+                {ACCOUNT_TYPES.map((k) => (
                   <option key={k} value={k}>
-                    {v}
+                    {t(`acc.types.${k}`)}
                   </option>
                 ))}
               </Select>
             </Field>
-            <Field label="Moneda" htmlFor="acc-cur">
+            <Field label={t('acc.currency')} htmlFor="acc-cur">
               <Select id="acc-cur" value={currency} onChange={(e) => { setCurrency(e.target.value as CurrencyCode); setOpening(null) }}>
                 {CURRENCY_CODES.map((c) => (
                   <option key={c} value={c}>
-                    {c} · {CURRENCIES[c].label}
+                    {c} · {t(`currency.${c}`)}
                   </option>
                 ))}
               </Select>
             </Field>
           </div>
           <div className="rounded-2xl bg-surface p-4">
-            <p className="text-center text-[13px] font-medium text-muted">{isCard ? 'Deuda actual de la tarjeta' : 'Saldo inicial'}</p>
+            <p className="text-center text-[13px] font-medium text-muted">{isCard ? t('acc.openingDebt') : t('acc.opening')}</p>
             <AmountInput value={opening} onChange={setOpening} currency={currency} allowNegative={!isCard} />
             <div className="mt-2">
-              <Field label="Fecha del saldo inicial" htmlFor="acc-date" hint="Los movimientos anteriores a esta fecha ya están incluidos en el saldo inicial.">
+              <Field label={t('acc.openingDate')} htmlFor="acc-date" hint={t('acc.openingDateHint')}>
                 <Input id="acc-date" type="date" value={openingDate} onChange={(e) => setOpeningDate(e.target.value)} />
               </Field>
             </div>
           </div>
-          {isCard && <p className="text-xs text-muted">Cupo, fechas de corte y pago llegan en la Fase 2. Las compras se registran como gastos en esta cuenta.</p>}
+          {isCard && <p className="text-xs text-muted">{t('acc.cardNote')}</p>}
           {currency !== settings.primaryCurrency && (
-            <p className="text-xs text-warning">Los totales en {settings.primaryCurrency} solo incluirán esta cuenta cuando definas una tasa de cambio (Fase 2).</p>
+            <p className="text-xs text-warning">{t('acc.fxNote', { currency: settings.primaryCurrency })}</p>
           )}
           <IconColorPicker icon={icon} color={color} onIcon={setIcon} onColor={setColor} />
           {edit && (
             <div className="flex items-center justify-between rounded-2xl bg-surface px-4 py-3">
               <div>
-                <p className="text-[15px] font-medium">Cuenta activa</p>
-                <p className="text-xs text-muted">Las cuentas inactivas no aparecen al registrar movimientos.</p>
+                <p className="text-[15px] font-medium">{t('acc.active')}</p>
+                <p className="text-xs text-muted">{t('acc.activeHint')}</p>
               </div>
-              <Switch checked={isActive} onChange={setIsActive} label="Cuenta activa" />
+              <Switch checked={isActive} onChange={setIsActive} label={t('acc.active')} />
             </div>
           )}
         </div>
@@ -161,9 +162,9 @@ export function AccountSheet({ open, onOpenChange, edit }: { open: boolean; onOp
       <ConfirmSheet
         open={confirm}
         onOpenChange={setConfirm}
-        title="¿Eliminar cuenta?"
-        text="Solo se pueden eliminar cuentas sin movimientos. Si tiene historial, desactívala para conservarlo."
-        confirmLabel="Eliminar cuenta"
+        title={t('acc.deleteTitle')}
+        text={t('acc.deleteText')}
+        confirmLabel={t('acc.deleteConfirm')}
         onConfirm={remove}
       />
     </>

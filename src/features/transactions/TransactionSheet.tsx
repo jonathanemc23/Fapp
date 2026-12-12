@@ -17,6 +17,8 @@ import type { Transaction } from '@/types/domain'
 import { todayISO } from '@/utils/dates'
 import { newId } from '@/utils/ids'
 import { cn } from '@/utils/cn'
+import { t } from '@/i18n'
+import { categoryName } from '@/i18n/names'
 
 type Kind = 'expense' | 'income'
 
@@ -82,7 +84,7 @@ export function TransactionSheet({
         notes: showNotes ? notes : '',
       })
       localStorage.setItem(LAST_ACCOUNT_KEY, selectedAccountId!)
-      toast(edit ? 'Movimiento actualizado' : type === 'income' ? 'Ingreso guardado' : 'Gasto guardado')
+      toast(edit ? t('sheet.updated') : type === 'income' ? t('sheet.savedIncome') : t('sheet.savedExpense'))
       onOpenChange(false)
     } catch (e) {
       toast(toUserMessage(e), 'error')
@@ -94,7 +96,7 @@ export function TransactionSheet({
   async function handleDelete() {
     try {
       await deleteTransaction(id)
-      toast('Movimiento eliminado')
+      toast(t('sheet.deleted'))
       setConfirmDelete(false)
       onOpenChange(false)
     } catch (e) {
@@ -110,17 +112,17 @@ export function TransactionSheet({
       <Sheet
         open={open}
         onOpenChange={onOpenChange}
-        title={edit ? 'Editar movimiento' : 'Nuevo movimiento'}
+        title={edit ? t('sheet.edit') : t('sheet.new')}
         footer={
           noAccounts || readOnlyType ? undefined : (
             <div className="flex gap-2">
               {edit && (
-                <Button variant="danger" size="lg" className="w-14 px-0" aria-label="Eliminar" onClick={() => setConfirmDelete(true)}>
+                <Button variant="danger" size="lg" className="w-14 px-0" aria-label={t('common.delete')} onClick={() => setConfirmDelete(true)}>
                   <Trash2 />
                 </Button>
               )}
               <Button size="lg" className="flex-1" disabled={!canSave} onClick={handleSave}>
-                {saving ? 'Guardando…' : 'Guardar'}
+                {saving ? t('common.saving') : t('common.save')}
               </Button>
             </div>
           )
@@ -129,8 +131,8 @@ export function TransactionSheet({
         {noAccounts ? (
           <EmptyState
             icon={Wallet}
-            title="Primero crea una cuenta"
-            text="Los movimientos se registran en una cuenta, por ejemplo Efectivo o tu cuenta de ahorros."
+            title={t('sheet.needAccount')}
+            text={t('sheet.needAccountText')}
             action={
               <Button
                 onClick={() => {
@@ -138,12 +140,12 @@ export function TransactionSheet({
                   navigate('/mas/cuentas?nueva=1')
                 }}
               >
-                Crear cuenta
+                {t('sheet.createAccount')}
               </Button>
             }
           />
         ) : readOnlyType ? (
-          <p className="py-6 text-sm text-muted">Las transferencias y reembolsos se podrán editar en la Fase 2.</p>
+          <p className="py-6 text-sm text-muted">{t('sheet.phase2Only')}</p>
         ) : (
           <div className="space-y-5 pb-2">
             <Segmented
@@ -153,15 +155,15 @@ export function TransactionSheet({
                 setCategoryId(null)
               }}
               options={[
-                { value: 'expense', label: 'Gasto', activeClass: 'text-negative' },
-                { value: 'income', label: 'Ingreso', activeClass: 'text-positive' },
+                { value: 'expense', label: t('sheet.expense'), activeClass: 'text-negative' },
+                { value: 'income', label: t('sheet.income'), activeClass: 'text-positive' },
               ]}
             />
 
             <AmountInput value={amount} onChange={setAmount} currency={currency} autoFocus={!edit} tone={type} className="py-2" />
 
             <div>
-              <p className="mb-2 text-[13px] font-medium text-muted">Categoría</p>
+              <p className="mb-2 text-[13px] font-medium text-muted">{t('sheet.category')}</p>
               <div className="grid grid-cols-4 gap-2">
                 {visibleCategories.map((c) => (
                   <button
@@ -175,14 +177,14 @@ export function TransactionSheet({
                     )}
                   >
                     <IconBadge icon={c.icon} color={c.color} size="sm" />
-                    <span className="w-full truncate text-center text-[11px] font-medium">{c.name}</span>
+                    <span className="w-full truncate text-center text-[11px] font-medium">{categoryName(c)}</span>
                   </button>
                 ))}
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Cuenta" htmlFor="tx-account">
+              <Field label={t('sheet.account')} htmlFor="tx-account">
                 <Select id="tx-account" value={selectedAccountId ?? ''} onChange={(e) => {
                     const next = usableAccounts.find((a) => a.id === e.target.value)
                     if (next && next.currency !== currency) setAmount(null)
@@ -196,29 +198,29 @@ export function TransactionSheet({
                   ))}
                 </Select>
               </Field>
-              <Field label="Fecha" htmlFor="tx-date">
+              <Field label={t('sheet.date')} htmlFor="tx-date">
                 <Input id="tx-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
               </Field>
             </div>
 
-            <Field label="Descripción (opcional)" htmlFor="tx-desc">
+            <Field label={t('sheet.description')} htmlFor="tx-desc">
               <Input
                 id="tx-desc"
                 value={description}
                 maxLength={120}
-                placeholder={type === 'income' ? 'Ej. Pago quincena' : 'Ej. Mercado Éxito'}
+                placeholder={type === 'income' ? t('sheet.descIncome') : t('sheet.descExpense')}
                 onChange={(e) => setDescription(e.target.value)}
                 enterKeyHint="done"
               />
             </Field>
 
             {showNotes ? (
-              <Field label="Notas" htmlFor="tx-notes">
+              <Field label={t('sheet.notes')} htmlFor="tx-notes">
                 <Textarea id="tx-notes" value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} />
               </Field>
             ) : (
               <button type="button" className="text-sm font-medium text-primary" onClick={() => setShowNotes(true)}>
-                + Agregar nota
+                {t('sheet.addNote')}
               </button>
             )}
           </div>
@@ -227,9 +229,9 @@ export function TransactionSheet({
       <ConfirmSheet
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title="¿Eliminar movimiento?"
-        text="Se eliminará de forma permanente y los saldos se recalcularán. Esta acción no se puede deshacer."
-        confirmLabel="Eliminar"
+        title={t('sheet.deleteTitle')}
+        text={t('sheet.deleteText')}
+        confirmLabel={t('common.delete')}
         onConfirm={handleDelete}
       />
     </>

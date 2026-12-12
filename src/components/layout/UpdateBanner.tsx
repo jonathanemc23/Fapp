@@ -1,5 +1,6 @@
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { RefreshCw } from 'lucide-react'
+import { t } from '@/i18n'
 
 /** Shows a banner when a new version of the app has been downloaded. */
 export function UpdateBanner() {
@@ -21,7 +22,7 @@ export function UpdateBanner() {
         className="flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-medium text-bg shadow-lg"
       >
         <RefreshCw className="size-4" />
-        Actualización disponible · Recargar
+        {t('common.updateAvailable')}
       </button>
     </div>
   )

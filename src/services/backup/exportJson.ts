@@ -40,7 +40,7 @@ export type Backup = Awaited<ReturnType<typeof buildBackup>>
 export async function exportBackupFile(): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const backup = await buildBackup()
   const json = JSON.stringify(backup, null, 2)
-  const filename = `fapp-respaldo-${todayISO()}.json`
+  const filename = `fapp-backup-${todayISO()}.json`
   const file = new File([json], filename, { type: 'application/json' })
 
   let result: 'shared' | 'downloaded' | 'cancelled' = 'downloaded'

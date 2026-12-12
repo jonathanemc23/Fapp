@@ -12,6 +12,7 @@ import type {
 } from '@/types/domain'
 import { SCHEMA_V1 } from './schema'
 import { defaultCategories } from './seed'
+import { upgradeToV2 } from './migrations/v2'
 
 export class FappDB extends Dexie {
   accounts!: EntityTable<Account, 'id'>
@@ -27,6 +28,8 @@ export class FappDB extends Dexie {
   constructor(name = 'fapp') {
     super(name)
     this.version(1).stores(SCHEMA_V1)
+    // v2: built-in categories get a systemKey so their names follow the app language.
+    this.version(2).stores(SCHEMA_V1).upgrade(upgradeToV2)
     // Runs once, inside the transaction that creates the database.
     this.on('populate', (tx) => {
       tx.table('categories').bulkAdd(defaultCategories())

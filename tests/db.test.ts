@@ -5,6 +5,8 @@ import { deleteAccount, saveAccount } from '@/services/accounts/accountService'
 import { saveTransaction } from '@/services/transactions/transactionService'
 import { buildBackup } from '@/services/backup/exportJson'
 import { AppError } from '@/db/errors'
+import Dexie from 'dexie'
+import { SCHEMA_V1 } from '@/db/schema'
 
 async function reset() {
   await db.delete()
@@ -33,10 +35,37 @@ async function setup() {
 describe('database', () => {
   beforeEach(reset)
 
-  it('seeds Spanish default categories once', async () => {
+  it('seeds default categories once, each with a systemKey', async () => {
     const cats = await db.categories.toArray()
     expect(cats.filter((c) => c.kind === 'expense')).toHaveLength(11)
     expect(cats.filter((c) => c.kind === 'income')).toHaveLength(5)
+    expect(cats.every((c) => typeof c.systemKey === 'string')).toBe(true)
+  })
+
+  it('migrates a v1 database to v2 without losing data', async () => {
+    const name = 'fapp-migration-test'
+    const v1 = new Dexie(name)
+    v1.version(1).stores(SCHEMA_V1)
+    await v1.open()
+    await v1.table('categories').bulkAdd([
+      { id: 'a', name: 'Alimentación', kind: 'expense', icon: 'utensils', color: '#f97316', isActive: true, sortOrder: 0, createdAt: '', updatedAt: '' },
+      { id: 'b', name: 'Mascotas', kind: 'expense', icon: 'dog', color: '#000000', isActive: true, sortOrder: 1, createdAt: '', updatedAt: '' },
+      { id: 'c', name: 'Salario', kind: 'income', icon: 'briefcase', color: '#16a34a', isActive: true, sortOrder: 0, createdAt: '', updatedAt: '' },
+    ])
+    await v1.table('transactions').add({ id: 't', type: 'expense', amount: 1000, accountId: 'x', date: '2026-12-01' })
+    v1.close()
+
+    const v2 = new FappDB(name)
+    await v2.open()
+    expect(v2.verno).toBe(2)
+    const cats = await v2.categories.toArray()
+    expect(cats.find((c) => c.id === 'a')?.systemKey).toBe('food')
+    expect(cats.find((c) => c.id === 'b')?.systemKey).toBeNull()
+    expect(cats.find((c) => c.id === 'c')?.systemKey).toBe('salary')
+    expect(cats).toHaveLength(3) // populate does not run on upgrade
+    expect(await v2.transactions.count()).toBe(1)
+    v2.close()
+    await Dexie.delete(name)
   })
 
   it('persists data across closing and reopening the database', async () => {
@@ -105,7 +134,7 @@ describe('database', () => {
     await saveTransaction({ id: crypto.randomUUID(), type: 'income', amount: 5_000_000, accountId: acc.id, categoryId: salary.id, date: '2026-12-01' })
     const b = await buildBackup()
     expect(b.format).toBe('fapp-backup')
-    expect(b.schemaVersion).toBe(1)
+    expect(b.schemaVersion).toBe(2)
     expect(b.data.accounts).toHaveLength(1)
     expect(b.data.transactions).toHaveLength(1)
     expect(b.data.categories).toHaveLength(16)

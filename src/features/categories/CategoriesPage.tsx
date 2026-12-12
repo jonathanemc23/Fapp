@@ -7,6 +7,8 @@ import { IconBadge } from '@/components/common/icons'
 import { useCategories } from '@/hooks/useData'
 import type { Category, CategoryKind } from '@/types/domain'
 import { CategorySheet } from './CategorySheet'
+import { t } from '@/i18n'
+import { categoryName } from '@/i18n/names'
 
 export function CategoriesPage() {
   const categories = useCategories()
@@ -16,18 +18,18 @@ export function CategoriesPage() {
   const row = (c: Category) => (
     <button key={c.id} type="button" onClick={() => setSheet((s) => ({ open: true, edit: c, key: s.key + 1 }))} className="flex w-full items-center gap-3 px-4 py-3 text-left">
       <IconBadge icon={c.icon} color={c.color} />
-      <span className="flex-1 text-[15px] font-medium">{c.name}</span>
-      {!c.isActive && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-muted">Inactiva</span>}
+      <span className="flex-1 text-[15px] font-medium">{categoryName(c)}</span>
+      {!c.isActive && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-muted">{t('cat.inactive')}</span>}
     </button>
   )
   return (
     <>
       <PageHeader
-        title="Categorías"
+        title={t('cat.title')}
         back
         action={
           <Button size="sm" onClick={() => setSheet((s) => ({ open: true, key: s.key + 1 }))}>
-            <Plus /> Nueva
+            <Plus /> {t('common.new')}
           </Button>
         }
       />
@@ -36,8 +38,8 @@ export function CategoriesPage() {
           value={kind}
           onChange={setKind}
           options={[
-            { value: 'expense', label: 'Gastos' },
-            { value: 'income', label: 'Ingresos' },
+            { value: 'expense', label: t('cat.expenses') },
+            { value: 'income', label: t('cat.incomes') },
           ]}
         />
       </div>

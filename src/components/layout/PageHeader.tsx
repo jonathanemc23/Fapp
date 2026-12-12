@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { t } from '@/i18n'
 
 export function PageHeader({ title, back, action, subtitle }: { title: string; back?: boolean; action?: ReactNode; subtitle?: string }) {
   const navigate = useNavigate()
@@ -8,7 +9,7 @@ export function PageHeader({ title, back, action, subtitle }: { title: string; b
     <header className="sticky top-0 z-10 bg-bg/85 px-5 pt-[max(env(safe-area-inset-top),12px)] backdrop-blur-xl">
       <div className="flex min-h-14 items-center gap-2 pb-2">
         {back && (
-          <button type="button" onClick={() => navigate(-1)} aria-label="Volver" className="-ml-2 grid size-10 place-items-center rounded-full text-primary">
+          <button type="button" onClick={() => navigate(-1)} aria-label={t('common.back')} className="-ml-2 grid size-10 place-items-center rounded-full text-primary">
             <ChevronLeft className="size-6" />
           </button>
         )}

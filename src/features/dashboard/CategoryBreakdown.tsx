@@ -2,6 +2,8 @@ import { IconBadge } from '@/components/common/icons'
 import { Money } from '@/components/common/Money'
 import type { CategoryAmount } from '@/services/finance'
 import type { Category, CurrencyCode } from '@/types/domain'
+import { t } from '@/i18n'
+import { categoryName } from '@/i18n/names'
 
 /** Ranked horizontal bars, each directly labelled with name, amount and share. */
 export function CategoryBreakdown({
@@ -26,7 +28,7 @@ export function CategoryBreakdown({
     <ul className="space-y-3.5">
       {shown.map((i) => {
         const c = categories.get(i.categoryId)
-        const name = i.categoryId === '__other' ? 'Otras categorías' : (c?.name ?? 'Sin categoría')
+        const name = i.categoryId === '__other' ? t('chart.otherCategories') : c ? categoryName(c) : t('chart.uncategorized')
         const color = c?.color ?? '#94a3b8'
         return (
           <li key={i.categoryId} className="flex items-center gap-3">

@@ -12,6 +12,8 @@ import { useAccountMap, useAccounts, useCategories, useCategoryMap, useTransacti
 import type { Transaction, TransactionType } from '@/types/domain'
 import { formatDayHeading } from '@/utils/dates'
 import { TransactionRow } from './TransactionRow'
+import { t as tr } from '@/i18n'
+import { categoryName } from '@/i18n/names'
 
 
 interface Filters {
@@ -41,7 +43,7 @@ export function TransactionsPage() {
 
   const filtered = useMemo(() => {
     if (!txs) return undefined
-    const q = query.trim().toLocaleLowerCase('es')
+    const q = query.trim().toLocaleLowerCase()
     const out = txs.filter((t) => {
       if (filters.type && t.type !== filters.type) return false
       if (filters.accountId && t.accountId !== filters.accountId && t.toAccountId !== filters.accountId) return false
@@ -49,9 +51,11 @@ export function TransactionsPage() {
       if (filters.from && t.date < filters.from) return false
       if (filters.to && t.date > filters.to) return false
       if (q) {
-        const hay = [t.description, t.notes, catMap.get(t.categoryId ?? '')?.name, accMap.get(t.accountId)?.name]
+        const cat = catMap.get(t.categoryId ?? '')
+        const hay = [t.description, t.notes, cat ? categoryName(cat) : '', cat?.name, accMap.get(t.accountId)?.name]
           .join(' ')
-          .toLocaleLowerCase('es')
+          
+          .toLocaleLowerCase()
         if (!hay.includes(q)) return false
       }
       return true
@@ -77,16 +81,16 @@ export function TransactionsPage() {
 
   return (
     <>
-      <PageHeader title="Movimientos" />
+      <PageHeader title={tr('tx.title')} />
       <div className="flex gap-2 px-5">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-faint" />
-          <Input type="search" placeholder="Buscar" value={query} onChange={(e) => setQuery(e.target.value)} className="h-11 pl-10" aria-label="Buscar movimientos" />
+          <Input type="search" placeholder={tr('tx.search')} value={query} onChange={(e) => setQuery(e.target.value)} className="h-11 pl-10" aria-label={tr('tx.searchAria')} />
         </div>
         <Button
           variant={activeCount ? 'primary' : 'outline'}
           className="h-11 w-11 px-0"
-          aria-label="Filtros"
+          aria-label={tr('tx.filters')}
           onClick={() => {
             setDraft(filters)
             setFiltersOpen(true)
@@ -98,7 +102,7 @@ export function TransactionsPage() {
       {activeCount > 0 && (
         <div className="px-5 pt-3">
           <button type="button" onClick={() => setFilters(EMPTY)} className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary">
-            {activeCount} {activeCount === 1 ? 'filtro activo' : 'filtros activos'} <X className="size-3.5" />
+            {tr(activeCount === 1 ? 'tx.activeFilter' : 'tx.activeFilters', { n: activeCount })} <X className="size-3.5" />
           </button>
         </div>
       )}
@@ -106,8 +110,8 @@ export function TransactionsPage() {
       {filtered === undefined ? null : filtered.length === 0 ? (
         <EmptyState
           icon={List}
-          title={txs && txs.length > 0 ? 'Sin resultados' : 'Aún no hay movimientos'}
-          text={txs && txs.length > 0 ? 'Prueba con otra búsqueda o quita los filtros.' : 'Registra tu primer gasto o ingreso con el botón +.'}
+          title={txs && txs.length > 0 ? tr('tx.noResults') : tr('tx.empty')}
+          text={txs && txs.length > 0 ? tr('tx.noResultsText') : tr('tx.emptyText')}
         />
       ) : (
         <div className="space-y-5 px-5 pt-4">
@@ -137,18 +141,18 @@ export function TransactionsPage() {
               </div>
             )
           })}
-          <p className="pb-2 text-center text-xs text-faint">{filtered.length} movimientos</p>
+          <p className="pb-2 text-center text-xs text-faint">{tr('tx.count', { n: filtered.length })}</p>
         </div>
       )}
 
       <Sheet
         open={filtersOpen}
         onOpenChange={setFiltersOpen}
-        title="Filtros"
+        title={tr('tx.filters')}
         footer={
           <div className="flex gap-2">
             <Button variant="secondary" size="lg" className="flex-1" onClick={() => setDraft(EMPTY)}>
-              Limpiar
+              {tr('tx.clear')}
             </Button>
             <Button
               size="lg"
@@ -158,24 +162,24 @@ export function TransactionsPage() {
                 setFiltersOpen(false)
               }}
             >
-              Aplicar
+              {tr('tx.apply')}
             </Button>
           </div>
         }
       >
         <div className="space-y-4 pb-2">
-          <Field label="Tipo" htmlFor="f-type">
+          <Field label={tr('tx.type')} htmlFor="f-type">
             <Select id="f-type" value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value as Filters['type'], categoryId: '' })}>
-              <option value="">Todos</option>
-              <option value="expense">Gastos</option>
-              <option value="income">Ingresos</option>
-              <option value="transfer">Transferencias</option>
-              <option value="refund">Reembolsos</option>
+              <option value="">{tr('common.all')}</option>
+              <option value="expense">{tr('tx.types.expense')}</option>
+              <option value="income">{tr('tx.types.income')}</option>
+              <option value="transfer">{tr('tx.types.transfer')}</option>
+              <option value="refund">{tr('tx.types.refund')}</option>
             </Select>
           </Field>
-          <Field label="Cuenta" htmlFor="f-acc">
+          <Field label={tr('tx.account')} htmlFor="f-acc">
             <Select id="f-acc" value={draft.accountId} onChange={(e) => setDraft({ ...draft, accountId: e.target.value })}>
-              <option value="">Todas</option>
+              <option value="">{tr('common.all')}</option>
               {accounts?.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name}
@@ -183,33 +187,33 @@ export function TransactionsPage() {
               ))}
             </Select>
           </Field>
-          <Field label="Categoría" htmlFor="f-cat">
+          <Field label={tr('tx.category')} htmlFor="f-cat">
             <Select id="f-cat" value={draft.categoryId} onChange={(e) => setDraft({ ...draft, categoryId: e.target.value })}>
-              <option value="">Todas</option>
+              <option value="">{tr('common.all')}</option>
               {categories
                 ?.filter((c) => !draft.type || draft.type === 'transfer' || c.kind === (draft.type === 'income' ? 'income' : 'expense'))
                 .map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.kind === 'income' ? '↑ ' : ''}
-                    {c.name}
+                    {categoryName(c)}
                   </option>
                 ))}
             </Select>
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Desde" htmlFor="f-from">
+            <Field label={tr('period.from')} htmlFor="f-from">
               <Input id="f-from" type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
             </Field>
-            <Field label="Hasta" htmlFor="f-to">
+            <Field label={tr('period.to')} htmlFor="f-to">
               <Input id="f-to" type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
             </Field>
           </div>
-          <Field label="Ordenar por" htmlFor="f-sort">
+          <Field label={tr('tx.sort')} htmlFor="f-sort">
             <Select id="f-sort" value={draft.sort} onChange={(e) => setDraft({ ...draft, sort: e.target.value as Filters['sort'] })}>
-              <option value="date_desc">Fecha, más recientes</option>
-              <option value="date_asc">Fecha, más antiguos</option>
-              <option value="amount_desc">Monto, mayor a menor</option>
-              <option value="amount_asc">Monto, menor a mayor</option>
+              <option value="date_desc">{tr('tx.sort.date_desc')}</option>
+              <option value="date_asc">{tr('tx.sort.date_asc')}</option>
+              <option value="amount_desc">{tr('tx.sort.amount_desc')}</option>
+              <option value="amount_asc">{tr('tx.sort.amount_asc')}</option>
             </Select>
           </Field>
         </div>
