@@ -43,6 +43,8 @@ export interface CategoryField {
   key?: string
   /** True once the user renamed a built-in field; its options still follow the language. */
   labelEdited?: boolean
+  /** Show this field only when another field (Yes/No or list) has this value, e.g. "For someone else" = Yes. */
+  showIf?: { fieldId: string; value: AttributeValue }
 }
 
 export type AttributeValue = string | number | boolean

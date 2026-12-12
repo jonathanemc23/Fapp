@@ -14,7 +14,7 @@ import { useToast } from '@/app/ToastProvider'
 import { toUserMessage } from '@/db/errors'
 import { deleteTransaction, saveTransaction } from '@/services/transactions/transactionService'
 import type { AttributeValue, Transaction } from '@/types/domain'
-import { fieldsFor, isEmptyValue } from '@/services/categories/fields'
+import { fieldsFor, isEmptyValue, visibleFields } from '@/services/categories/fields'
 import { AttributeFields } from './AttributeFields'
 import { formatDate, todayISO } from '@/utils/dates'
 import { newId } from '@/utils/ids'
@@ -80,7 +80,8 @@ export function TransactionSheet({
   )
 
   const fields = useMemo(() => fieldsFor(selected, categories ?? []), [selected, categories])
-  const missingRequired = fields.some((f) => f.required && f.type !== 'boolean' && isEmptyValue(attributes[f.id]))
+  const shownFields = useMemo(() => visibleFields(fields, attributes), [fields, attributes])
+  const missingRequired = shownFields.some((f) => f.required && f.type !== 'boolean' && isEmptyValue(attributes[f.id]))
   const setAttr = (id: string, v: AttributeValue | undefined) =>
     setAttributes((a) => {
       const next = { ...a }
@@ -113,7 +114,7 @@ export function TransactionSheet({
         date,
         description,
         notes: showNotes ? notes : '',
-        attributes: Object.fromEntries(Object.entries(attributes).filter(([k]) => fields.some((f) => f.id === k))),
+        attributes: Object.fromEntries(Object.entries(attributes).filter(([k]) => shownFields.some((f) => f.id === k))),
       })
       localStorage.setItem(LAST_ACCOUNT_KEY, selectedAccountId!)
       toast(edit ? t('sheet.updated') : type === 'income' ? t('sheet.savedIncome') : t('sheet.savedExpense'))
@@ -236,7 +237,7 @@ export function TransactionSheet({
               )}
             </div>
 
-            {fields.length > 0 && <AttributeFields fields={fields} values={attributes} onChange={setAttr} />}
+            {shownFields.length > 0 && <AttributeFields fields={shownFields} values={attributes} onChange={setAttr} />}
 
             <div className="grid grid-cols-2 gap-3">
               <Field label={t('sheet.account')} htmlFor="tx-account">

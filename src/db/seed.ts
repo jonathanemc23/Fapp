@@ -120,11 +120,16 @@ export const SUBCATEGORY_SEED: Record<string, SubSeed[]> = {
 
 /** Built-in custom fields for some default subcategories (fresh ids each time). */
 export function defaultFields(systemKey: string | null | undefined): CategoryField[] | undefined {
-  if (systemKey === 'taxi_apps')
+  if (systemKey === 'taxi_apps') {
+    const forOther = newId()
     return [
       { id: newId(), key: 'ride_provider', label: 'Proveedor', type: 'select', options: ['Uber', 'DiDi', 'inDrive', 'Cabify', 'Picap', 'other'], required: false },
       { id: newId(), key: 'ride_vehicle', label: 'Tipo de vehículo', type: 'select', options: ['car', 'motorbike'], required: false },
+      // v6: conditional field. "Who was it for?" only appears when "For someone else" is Yes.
+      { id: forOther, key: 'ride_for_other', label: 'Para otra persona', type: 'boolean', required: false },
+      { id: newId(), key: 'ride_beneficiary', label: '¿Para quién?', type: 'text', required: false, showIf: { fieldId: forOther, value: true } },
     ]
+  }
   return undefined
 }
 

@@ -9,6 +9,23 @@ export function fieldsFor(category: Category | undefined, categories: Map<string
   return [...(parent?.fields ?? []), ...(category.fields ?? [])]
 }
 
+/**
+ * Fields to ask for, given the values entered so far: a field with `showIf`
+ * appears only while its controlling field has that value (and is itself shown).
+ * If the controlling field was deleted, the field is always shown so nothing is lost.
+ */
+export function visibleFields(fields: CategoryField[], values: Record<string, AttributeValue> | undefined): CategoryField[] {
+  const byId = new Map(fields.map((f) => [f.id, f]))
+  const shown = (f: CategoryField, depth: number): boolean => {
+    if (!f.showIf) return true
+    const ctrl = byId.get(f.showIf.fieldId)
+    if (!ctrl || ctrl.id === f.id) return true
+    if (depth > 5) return false
+    return shown(ctrl, depth + 1) && values?.[ctrl.id] === f.showIf.value
+  }
+  return fields.filter((f) => shown(f, 0))
+}
+
 export function isEmptyValue(v: AttributeValue | undefined | null): boolean {
   return v === undefined || v === null || (typeof v === 'string' && v.trim() === '')
 }
@@ -23,7 +40,8 @@ export function cleanAttributes(
   input: Record<string, AttributeValue> | undefined,
 ): { ok: true; value: Record<string, AttributeValue> } | { ok: false; field: CategoryField } {
   const out: Record<string, AttributeValue> = {}
-  for (const f of fields) {
+  // Hidden fields are neither required nor kept.
+  for (const f of visibleFields(fields, input)) {
     const raw = input?.[f.id]
     if (isEmptyValue(raw) || (f.type === 'boolean' && raw === false && f.required)) {
       if (f.required && f.type !== 'boolean') return { ok: false, field: f }

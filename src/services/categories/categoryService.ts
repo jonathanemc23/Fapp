@@ -23,6 +23,7 @@ const categorySchema = z.object({
         required: z.boolean(),
         key: z.string().optional(),
         labelEdited: z.boolean().optional(),
+        showIf: z.object({ fieldId: z.string().min(1), value: z.union([z.string(), z.number(), z.boolean()]) }).optional(),
       }),
     )
     .max(10)
@@ -36,6 +37,7 @@ export async function saveCategory(input: CategoryInput): Promise<Category> {
   if (!parsed.success) throw new AppError('err.invalidCategory')
   const data = parsed.data
   if (data.fields?.some((f) => f.type === 'select' && !(f.options && f.options.length >= 1))) throw new AppError('err.fieldOptions')
+  if (data.fields?.some((f) => f.showIf?.fieldId === f.id)) throw new AppError('err.invalidCategory')
   return db.transaction('rw', db.categories, db.transactions, async () => {
     const existing = await db.categories.get(data.id)
     const parentId = data.parentId ?? null

@@ -17,7 +17,16 @@ export function AttributeFields({
 }) {
   return (
     <div className="space-y-4">
-      {fields.map((f) => {
+      {fields.map((f) => (
+        <div key={f.id} className={f.showIf ? 'border-l-2 border-primary/40 pl-3' : undefined}>
+          {renderField(f)}
+        </div>
+      ))}
+      {fields.some((f) => f.required && f.type !== 'boolean') && <p className="text-xs text-faint">* {t('fields.required')}</p>}
+    </div>
+  )
+
+  function renderField(f: CategoryField) {
         const label = `${fieldLabel(f)}${f.required && f.type !== 'boolean' ? ' *' : ''}`
         const v = values[f.id]
         switch (f.type) {
@@ -85,8 +94,5 @@ export function AttributeFields({
               </Field>
             )
         }
-      })}
-      {fields.some((f) => f.required && f.type !== 'boolean') && <p className="text-xs text-faint">* {t('fields.required')}</p>}
-    </div>
-  )
+  }
 }

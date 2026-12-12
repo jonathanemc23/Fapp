@@ -23,7 +23,12 @@ export function FieldsEditor({
   inheritedFrom?: string
 }) {
   const [openId, setOpenId] = useState<string | null>(null)
-  const update = (id: string, patch: Partial<CategoryField>) => onChange(fields.map((f) => (f.id === id ? { ...f, ...patch } : f)))
+  // Changing a field's type or removing it un-links the fields that depended on it.
+  const unlink = (list: CategoryField[], id: string) => list.map((f) => (f.showIf?.fieldId === id ? { ...f, showIf: undefined } : f))
+  const update = (id: string, patch: Partial<CategoryField>) => {
+    const next = fields.map((f) => (f.id === id ? { ...f, ...patch } : f))
+    onChange(patch.type ? unlink(next, id) : next)
+  }
 
   return (
     <div>
@@ -41,9 +46,10 @@ export function FieldsEditor({
             <FieldForm
               key={f.id}
               field={f}
+              controllers={[...inherited, ...fields].filter((c) => c.id !== f.id && (c.type === 'boolean' || c.type === 'select') && c.showIf?.fieldId !== f.id)}
               onPatch={(p) => update(f.id, p)}
               onRemove={() => {
-                onChange(fields.filter((x) => x.id !== f.id))
+                onChange(unlink(fields.filter((x) => x.id !== f.id), f.id))
                 setOpenId(null)
               }}
               onDone={() => setOpenId(null)}
@@ -54,6 +60,7 @@ export function FieldsEditor({
                 <span className="block truncate text-[15px] font-medium">{fieldLabel(f) || '—'}</span>
                 <span className="block truncate text-xs text-muted">
                   {t(`fields.type.${f.type}`)} · {f.required ? t('fields.required') : t('fields.optional')}
+                  {f.showIf ? ` · ${conditionLabel(f.showIf, [...inherited, ...fields])}` : ''}
                   {f.type === 'select' && f.options?.length ? ` · ${f.options.map((o) => optionLabel(f, o)).join(', ')}` : ''}
                 </span>
               </span>
@@ -79,13 +86,23 @@ export function FieldsEditor({
   )
 }
 
+/** "When For someone else is Yes" */
+function conditionLabel(cond: NonNullable<CategoryField['showIf']>, all: CategoryField[]): string {
+  const ctrl = all.find((c) => c.id === cond.fieldId)
+  if (!ctrl) return ''
+  const value = ctrl.type === 'boolean' ? (cond.value ? t('fields.yes') : t('fields.no')) : optionLabel(ctrl, String(cond.value))
+  return t('fields.whenIs', { field: fieldLabel(ctrl), value })
+}
+
 function FieldForm({
   field,
+  controllers,
   onPatch,
   onRemove,
   onDone,
 }: {
   field: CategoryField
+  controllers: CategoryField[]
   onPatch: (p: Partial<CategoryField>) => void
   onRemove: () => void
   onDone: () => void
@@ -156,6 +173,28 @@ function FieldForm({
             </Button>
           </div>
         </div>
+      )}
+      {controllers.length > 0 && (
+        <Field label={t('fields.showWhen')} htmlFor={`fc-${field.id}`} hint={field.showIf ? t('fields.showWhenHint') : undefined}>
+          <Select
+            id={`fc-${field.id}`}
+            value={field.showIf ? JSON.stringify([field.showIf.fieldId, field.showIf.value]) : ''}
+            onChange={(e) => {
+              if (!e.target.value) return onPatch({ showIf: undefined })
+              const [fieldId, value] = JSON.parse(e.target.value) as [string, string | boolean]
+              onPatch({ showIf: { fieldId, value } })
+            }}
+          >
+            <option value="">{t('fields.always')}</option>
+            {controllers.flatMap((c) =>
+              (c.type === 'boolean' ? [true] : (c.options ?? [])).map((v) => (
+                <option key={`${c.id}-${String(v)}`} value={JSON.stringify([c.id, v])}>
+                  {conditionLabel({ fieldId: c.id, value: v }, controllers)}
+                </option>
+              )),
+            )}
+          </Select>
+        </Field>
       )}
       <div className="flex items-center justify-between">
         <span className="text-[15px] font-medium">{t('fields.required')}</span>

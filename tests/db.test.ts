@@ -63,7 +63,7 @@ describe('database', () => {
 
     const v3 = new FappDB(name)
     await v3.open()
-    expect(v3.verno).toBe(5)
+    expect(v3.verno).toBe(6)
     const cats = await v3.categories.toArray()
     const byId = (id: string) => cats.find((c) => c.id === id)
     expect(byId('a')).toMatchObject({ systemKey: 'food', parentId: null, name: 'Alimentación' })
@@ -158,7 +158,7 @@ describe('database', () => {
     const cats = await db4.categories.toArray()
     const get = (id: string) => cats.find((c) => c.id === id)!
     expect(get('taxi').icon).toBe('map-pinned') // default icon upgraded
-    expect(get('taxi').fields?.map((f) => f.key)).toEqual(['ride_provider', 'ride_vehicle']) // v5 default fields
+    expect(get('taxi').fields?.map((f) => f.key)).toEqual(['ride_provider', 'ride_vehicle', 'ride_for_other', 'ride_beneficiary']) // v5 + v6 default fields
     expect(get('bus').icon).toBe('plane') // user's choice kept
     expect(get('tr').icon).toBe('car') // main categories untouched
     const added = cats.filter((c) => c.parentId === 'tr' && !['taxi', 'fuel', 'bus'].includes(c.id)).map((c) => c.systemKey).sort()
@@ -186,6 +186,24 @@ describe('database', () => {
     expect(withPlate.attributes).toEqual({ plate: 'ABC123' })
     // A list field needs options.
     await expect(saveCategory({ ...transport!, fields: [{ id: 'x', label: 'X', type: 'select', required: false, options: [] }] })).rejects.toBeInstanceOf(AppError)
+  })
+
+  it('asks for a conditional field only when its controlling answer is chosen', async () => {
+    const { acc } = await setup()
+    const taxi = (await db.categories.toArray()).find((c) => c.systemKey === 'taxi_apps')!
+    const forOther = taxi.fields!.find((f) => f.key === 'ride_for_other')!
+    const who = taxi.fields!.find((f) => f.key === 'ride_beneficiary')!
+    expect(who.showIf).toEqual({ fieldId: forOther.id, value: true })
+    const base = { type: 'expense' as const, amount: 9_000, accountId: acc.id, categoryId: taxi.id, date: '2026-12-10' }
+    const yes = await saveTransaction({ id: crypto.randomUUID(), ...base, attributes: { [forOther.id]: true, [who.id]: 'Ana' } })
+    expect(yes.attributes).toEqual({ [forOther.id]: true, [who.id]: 'Ana' })
+    // With "No", the hidden answer is not kept.
+    const no = await saveTransaction({ id: crypto.randomUUID(), ...base, attributes: { [forOther.id]: false, [who.id]: 'Ana' } })
+    expect(no.attributes).toEqual({ [forOther.id]: false })
+    // A required conditional field is required only while it is shown.
+    await saveCategory({ ...taxi, fields: taxi.fields!.map((f) => (f.id === who.id ? { ...f, required: true } : f)) })
+    await expect(saveTransaction({ id: crypto.randomUUID(), ...base, attributes: { [forOther.id]: true } })).rejects.toBeInstanceOf(AppError)
+    await expect(saveTransaction({ id: crypto.randomUUID(), ...base, attributes: { [forOther.id]: false } })).resolves.toBeTruthy()
   })
 
   it('creates, moves and protects subcategories', async () => {
@@ -217,7 +235,7 @@ describe('database', () => {
     await saveTransaction({ id: crypto.randomUUID(), type: 'income', amount: 5_000_000, accountId: acc.id, categoryId: salary.id, date: '2026-12-01' })
     const b = await buildBackup()
     expect(b.format).toBe('fapp-backup')
-    expect(b.schemaVersion).toBe(5)
+    expect(b.schemaVersion).toBe(6)
     expect(b.data.accounts).toHaveLength(1)
     expect(b.data.transactions).toHaveLength(1)
     expect(b.data.categories.filter((c) => !c.parentId)).toHaveLength(16)

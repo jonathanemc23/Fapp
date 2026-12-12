@@ -16,6 +16,7 @@ import { upgradeToV2 } from './migrations/v2'
 import { upgradeToV3 } from './migrations/v3'
 import { upgradeToV4 } from './migrations/v4'
 import { upgradeToV5 } from './migrations/v5'
+import { upgradeToV6 } from './migrations/v6'
 
 export class FappDB extends Dexie {
   accounts!: EntityTable<Account, 'id'>
@@ -39,6 +40,8 @@ export class FappDB extends Dexie {
     this.version(4).stores(SCHEMA_V3).upgrade(upgradeToV4)
     // v5: custom fields per category (stored on the category, no index change); defaults for ride apps.
     this.version(5).stores(SCHEMA_V3).upgrade(upgradeToV5)
+    // v6: conditional fields (showIf); ride apps get "For someone else" → "Who was it for?".
+    this.version(6).stores(SCHEMA_V3).upgrade(upgradeToV6)
     // Runs once, inside the transaction that creates the database.
     this.on('populate', (tx) => {
       tx.table('categories').bulkAdd(defaultCategories())
