@@ -12,7 +12,8 @@ import pkg from './package.json' with { type: 'json' }
 
 export default defineConfig({
   base,
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  // Version plus the commit it was built from, so the installed build can be identified under More.
+  define: { __APP_VERSION__: JSON.stringify(`${pkg.version} · ${process.env.GITHUB_SHA?.slice(0, 7) ?? 'local'}`) },
   plugins: [
     react(),
     tailwindcss(),

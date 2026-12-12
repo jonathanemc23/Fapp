@@ -9,8 +9,12 @@ export function UpdateBanner() {
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_url, reg) {
-      // Check for updates every hour while the app is open.
-      if (reg) setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000)
+      if (!reg) return
+      const check = () => reg.update().catch(() => {})
+      // Check every hour while open, and each time the app comes back to the screen
+      // (an installed iPhone app is often resumed rather than reopened).
+      setInterval(check, 60 * 60 * 1000)
+      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && check())
     },
   })
   if (!needRefresh) return null
