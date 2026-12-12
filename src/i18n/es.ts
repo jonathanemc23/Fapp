@@ -45,6 +45,8 @@ export const es: Record<MessageKey, string> = {
   'home.youHave': 'Lo que tienes',
   'home.youOwe': 'Lo que debes',
   'home.netWorthHint': 'El patrimonio neto es lo que tienes en tus cuentas, más lo que te deben, menos lo que debes en tarjetas de crédito o sobregiros.',
+  'home.reimbursed': "Reembolsos recibidos",
+  'home.reimbursedHint': "Dinero que te devolvieron. Está en el saldo de tu cuenta pero no cuenta como ingreso.",
   'home.unconverted': 'Hay saldos o movimientos en otra moneda sin tasa de cambio; no se incluyen en estos totales.',
   'home.income': 'Ingresos',
   'home.expenses': 'Gastos',

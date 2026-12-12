@@ -46,6 +46,8 @@ export const en = {
   'home.youHave': 'What you have',
   'home.youOwe': 'What you owe',
   'home.netWorthHint': 'Net worth is what you have in your accounts, plus what others owe you, minus what you owe on credit cards or overdrafts.',
+  'home.reimbursed': "Reimbursements received",
+  'home.reimbursedHint': "Money paid back to you. It’s in your account balance but isn’t counted as income.",
   'home.unconverted': 'Some balances or transactions are in another currency without an exchange rate; they are not included in these totals.',
   'home.income': 'Income',
   'home.expenses': 'Expenses',

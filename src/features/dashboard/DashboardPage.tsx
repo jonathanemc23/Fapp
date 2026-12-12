@@ -69,6 +69,8 @@ export function DashboardPage() {
       balance: acc ? accountBalance(acc, txs, asOf) : 0,
       scoped,
       owedToYou,
+      // Money paid back to you in the period: shown on its own, never as income.
+      reimbursed: scoped.reduce((s, x) => (x.type === 'reimbursement' && x.date >= period.range.start && x.date <= period.range.end ? s + (convertMinor(x.amount, x.currency, cur, rates, x.date) ?? 0) : s), 0),
       totals: periodTotals(scopedReport, period.range, cur, rates),
       spending: rollUpToParent(spendingByCategory(scopedReport, period.range, cur, rates), catMap),
       series: monthlySeries(scopedReport, seriesRange, cur, rates),
@@ -95,7 +97,7 @@ export function DashboardPage() {
     )
   }
 
-  const { position, totals, spending, series, balance, scoped, owedToYou } = data
+  const { position, totals, spending, series, balance, scoped, owedToYou, reimbursed } = data
   const netWorth = position.netWorth + owedToYou
   const recent = scoped.slice(0, 5)
   const unconverted = position.unconverted + totals.unconverted
@@ -186,6 +188,15 @@ export function DashboardPage() {
               <p className={`num text-lg font-semibold ${savingsPct !== null && savingsPct < 0 ? 'text-negative' : ''}`}>{savingsPct === null ? '—' : `${savingsPct}%`}</p>
             </div>
           </div>
+          {reimbursed > 0 && (
+            <Link to="/mas/reembolsos" className="mt-3 flex items-start justify-between gap-3 rounded-xl bg-positive/8 px-3 py-2.5 active:opacity-80">
+              <span>
+                <span className="block text-[12px] font-medium text-muted">{t('home.reimbursed')}</span>
+                <span className="block text-[11px] text-faint">{t('home.reimbursedHint')}</span>
+              </span>
+              <Money value={reimbursed} currency={cur} signed tone="positive" className="shrink-0 text-lg font-semibold" />
+            </Link>
+          )}
           {savingsPct !== null && (
             <div className="mt-3">
               <div className="h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={savingsPct} aria-valuemin={0} aria-valuemax={100} aria-label={t('home.savingsProgress')}>
