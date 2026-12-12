@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
-import { ArrowRight, Trash2, TriangleAlert, Wallet } from 'lucide-react'
+import { ArrowRight, Repeat, Trash2, TriangleAlert, Wallet } from 'lucide-react'
 import { Sheet } from '@/components/ui/drawer'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Select, Textarea } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/segmented'
+import { Switch } from '@/components/ui/switch'
 import { AmountInput } from '@/components/common/AmountInput'
 import { ConfirmSheet } from '@/components/common/ConfirmSheet'
 import { EmptyState } from '@/components/common/EmptyState'
@@ -318,9 +319,11 @@ export function TransactionSheet({
                   </Field>
                 )}
                 <p className="text-xs text-muted">{t('sheet.transferHint')}</p>
-                <Field label={repeat ? t('rec.firstDate') : t('sheet.date')} htmlFor="tx-date">
-                  <Input id="tx-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
-                </Field>
+                {!repeat && (
+                  <Field label={t('sheet.date')} htmlFor="tx-date">
+                    <Input id="tx-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+                  </Field>
+                )}
               </div>
             ) : (
             <>
@@ -373,7 +376,7 @@ export function TransactionSheet({
             )}
             {splitIncomplete && <p className="-mt-2 text-xs text-warning">{t('split.incomplete')}</p>}
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className={cn('grid gap-3', repeat ? 'grid-cols-1' : 'grid-cols-2')}>
               <Field label={t('sheet.account')} htmlFor="tx-account">
                 <Select id="tx-account" value={selectedAccountId ?? ''} onChange={(e) => {
                     const next = usableAccounts.find((a) => a.id === e.target.value)
@@ -388,33 +391,51 @@ export function TransactionSheet({
                   ))}
                 </Select>
               </Field>
-              <Field label={repeat ? t('rec.firstDate') : t('sheet.date')} htmlFor="tx-date">
-                <Input id="tx-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
-              </Field>
+              {!repeat && (
+                <Field label={t('sheet.date')} htmlFor="tx-date">
+                  <Input id="tx-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+                </Field>
+              )}
             </div>
             </>
             )}
             {!edit && (
-              <div className="space-y-3 rounded-2xl bg-surface p-4">
-                <Field label={t('rec.repeat')} htmlFor="tx-repeat">
-                  <Select id="tx-repeat" value={repeat} onChange={(e) => setRepeat(e.target.value as Frequency | '')}>
-                    <option value="">{t('rec.never')}</option>
-                    <option value="monthly">{t('rec.monthly')}</option>
-                    <option value="weekly">{t('rec.weekly')}</option>
-                    <option value="yearly">{t('rec.yearly')}</option>
-                  </Select>
-                </Field>
+              <div className="rounded-2xl bg-surface">
+                <div className="flex items-center gap-3 px-4 py-3">
+                  <Repeat className="size-5 text-muted" />
+                  <span className="flex-1 text-[15px] font-medium">{t('rec.repeat')}</span>
+                  <Switch checked={!!repeat} onChange={(v) => setRepeat(v ? 'monthly' : '')} label={t('rec.repeat')} />
+                </div>
                 {repeat && (
-                  <>
-                    <Field label={t('rec.endDate')} htmlFor="tx-end">
-                      <Input id="tx-end" type="date" value={endDate} min={date} onChange={(e) => setEndDate(e.target.value)} />
-                    </Field>
+                  <div className="space-y-3 border-t border-border px-4 py-3">
+                    <div className="flex gap-2" role="radiogroup" aria-label={t('rec.repeat')}>
+                      {(['monthly', 'weekly', 'yearly'] as const).map((f) => (
+                        <button
+                          key={f}
+                          type="button"
+                          role="radio"
+                          aria-checked={repeat === f}
+                          onClick={() => setRepeat(f)}
+                          className={cn('h-8 flex-1 rounded-full text-[13px] font-medium transition', repeat === f ? 'bg-primary text-primary-ink' : 'bg-bg text-muted')}
+                        >
+                          {t(`rec.${f}`)}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <Field label={t('rec.firstDate')} htmlFor="tx-first">
+                        <Input id="tx-first" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                      </Field>
+                      <Field label={t('rec.endDate')} htmlFor="tx-end">
+                        <Input id="tx-end" type="date" value={endDate} min={date} onChange={(e) => setEndDate(e.target.value)} />
+                      </Field>
+                    </div>
                     <p className="text-xs text-muted">
                       {date > todayISO()
                         ? t('rec.hintFuture', { date: formatDate(date), freq: t(`rec.freqText.${repeat}`) })
                         : t('rec.hintNow', { freq: t(`rec.freqText.${repeat}`) })}
                     </p>
-                  </>
+                  </div>
                 )}
               </div>
             )}
