@@ -23,13 +23,24 @@ export function TransactionRow({
   onClick?: () => void
 }) {
   const isIncome = tx.type === 'income' || tx.type === 'refund'
-  const catLabel = category ? (parent ? `${categoryName(parent)} › ${categoryName(category)}` : categoryName(category)) : null
-  const title =
-    tx.description || (tx.type === 'transfer' ? t('tx.transferTo', { name: toAccount?.name ?? t('tx.otherAccount') }) : (catLabel ?? t('chart.uncategorized')))
   const attrs = tx.type === 'transfer' ? '' : attributeSummary(tx.attributes, [...(parent?.fields ?? []), ...(category?.fields ?? [])])
-  const subtitle = tx.type === 'transfer' ? account?.name : [tx.description ? catLabel : null, attrs, account?.name].filter(Boolean).join(' · ')
+  // Big line: the subcategory (or main category). Small line: the comment and extra fields.
+  const title =
+    tx.type === 'transfer'
+      ? t('tx.transferTo', { name: toAccount?.name ?? t('tx.otherAccount') })
+      : category
+        ? categoryName(category)
+        : t('chart.uncategorized')
+  const subtitle = [tx.description, attrs].filter(Boolean).join(' · ') || (parent ? categoryName(parent) : '')
   return (
-    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left transition active:bg-surface-2">
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 py-3 pr-4 pl-0 text-left transition active:bg-surface-2">
+      <span
+        className="ml-1.5 h-10 w-1 shrink-0 rounded-full"
+        style={{ backgroundColor: account?.color ?? '#94a3b8' }}
+        title={account?.name}
+        aria-label={account ? t('tx.accountLabel', { name: account.name }) : undefined}
+        role="img"
+      />
       {tx.type === 'transfer' ? (
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-muted">
           <ArrowLeftRight className="size-5" />

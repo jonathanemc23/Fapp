@@ -98,6 +98,7 @@ export const en = {
   'tx.types.income': 'Income',
   'tx.types.transfer': 'Transfers',
   'tx.types.refund': 'Refunds',
+  'tx.accountLabel': 'Account: {name}',
   'tx.transferTo': 'Transfer to {name}',
   'tx.otherAccount': 'another account',
   // transaction sheet

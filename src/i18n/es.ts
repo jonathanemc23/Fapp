@@ -95,6 +95,7 @@ export const es: Record<MessageKey, string> = {
   'tx.types.income': 'Ingresos',
   'tx.types.transfer': 'Transferencias',
   'tx.types.refund': 'Reembolsos',
+  'tx.accountLabel': 'Cuenta: {name}',
   'tx.transferTo': 'Transferencia a {name}',
   'tx.otherAccount': 'otra cuenta',
   'sheet.new': 'Nuevo movimiento',

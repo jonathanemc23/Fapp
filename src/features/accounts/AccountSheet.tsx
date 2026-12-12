@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch'
 import { AmountInput } from '@/components/common/AmountInput'
 import { ConfirmSheet } from '@/components/common/ConfirmSheet'
 import { IconBadge } from '@/components/common/icons'
+import { useAccounts } from '@/hooks/useData'
 import { IconColorPicker } from '@/components/common/IconColorPicker'
 import { useToast } from '@/app/ToastProvider'
 import { useSettings } from '@/app/SettingsProvider'
@@ -41,7 +42,10 @@ export function AccountSheet({ open, onOpenChange, edit }: { open: boolean; onOp
   )
   const [openingDate, setOpeningDate] = useState(edit?.openingDate ?? todayISO())
   const [icon, setIcon] = useState(edit?.icon ?? TYPE_ICON.savings)
-  const [color, setColor] = useState(edit?.color ?? '#2563eb')
+  const accounts = useAccounts()
+  // New accounts get a color no other account uses, so the account stripe in lists tells them apart.
+  const [pickedColor, setColor] = useState<string | null>(edit?.color ?? null)
+  const color = pickedColor ?? nextAccountColor(accounts ?? [])
   const [isActive, setIsActive] = useState(edit?.isActive ?? true)
   const [saving, setSaving] = useState(false)
   const [confirm, setConfirm] = useState(false)
@@ -169,4 +173,11 @@ export function AccountSheet({ open, onOpenChange, edit }: { open: boolean; onOp
       />
     </>
   )
+}
+
+const ACCOUNT_COLORS = ['#2563eb', '#16a34a', '#f97316', '#a855f7', '#ec4899', '#14b8a6', '#ca8a04', '#ef4444', '#6366f1', '#0ea5e9', '#65a30d', '#64748b']
+
+function nextAccountColor(accounts: Account[]): string {
+  const used = new Set(accounts.map((a) => a.color))
+  return ACCOUNT_COLORS.find((c) => !used.has(c)) ?? ACCOUNT_COLORS[accounts.length % ACCOUNT_COLORS.length]
 }
