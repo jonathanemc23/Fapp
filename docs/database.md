@@ -1,0 +1,43 @@
+# Database
+
+Fapp stores everything in one IndexedDB database named `fapp`, accessed through Dexie (`src/db/database.ts`).
+Only repositories (`src/db/repositories`) and services (`src/services`) touch it.
+
+## Conventions
+
+- **Ids:** UUID v4 (`crypto.randomUUID()`), created when a form opens. Saving uses `put` by id, so a double tap never duplicates a record.
+- **Money:** integers in minor units. COP = whole pesos, USD/EUR = cents. Amounts on transactions are always positive; `type` gives the direction.
+- **Dates:** local calendar dates as `YYYY-MM-DD` strings (no time zone shifts). Timestamps (`createdAt`, `updatedAt`) are ISO 8601.
+- **Atomic writes:** validations and writes run inside one Dexie transaction.
+- **No hard deletes of referenced data:** accounts and categories with movements can only be deactivated.
+
+## Tables (schema version 1)
+
+| Table | Primary key | Indexes | Used from |
+| --- | --- | --- | --- |
+| accounts | id | type, name | Phase 1 |
+| categories | id | kind, sortOrder | Phase 1 |
+| transactions | id | date, type, accountId, toAccountId, categoryId, [accountId+date], updatedAt | Phase 1 |
+| settings | key | | Phase 1 |
+| creditCards | accountId | | Phase 2 |
+| budgets | id | categoryId | Phase 2 |
+| savingsGoals | id | | Phase 2 |
+| goalContributions | id | goalId, date | Phase 2 |
+| exchangeRates | id | [from+to+date] | Phase 2 |
+
+Field definitions are the TypeScript interfaces in `src/types/domain.ts`.
+
+## Transaction types
+
+| type | Effect on `accountId` | Effect on `toAccountId` | Counts as |
+| --- | --- | --- | --- |
+| income | + amount | | income |
+| expense | − amount | | expense |
+| refund | + amount | | reduces expenses of its category |
+| transfer | − amount | + (toAmount ?? amount) | nothing |
+
+A credit card is an account of type `credit_card` whose balance is negative while there is debt.
+
+## Migrations
+
+Never edit a released version. Add `this.version(n).stores({...}).upgrade(fn)` in `database.ts` and put `fn` in `src/db/migrations/v{n}.ts`, with a test that opens a database at version n−1, writes data, upgrades and checks it.

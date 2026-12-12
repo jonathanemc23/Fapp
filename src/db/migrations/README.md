@@ -1,0 +1,7 @@
+# Migrations
+
+Each schema change gets a new `db.version(n).stores(...).upgrade(fn)` in `src/db/database.ts`,
+with the `upgrade` function in a file here named `v{n}.ts`. Released versions are never edited.
+
+Version 1 (Phase 1) is the initial schema and needs no upgrade function.
+Backups carry `schemaVersion`, so older backups can be migrated on import (Phase 3).

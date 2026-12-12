@@ -1,0 +1,18 @@
+/**
+ * Dexie index definitions per schema version. Only indexed fields are listed;
+ * every other field is still stored. Never edit a released version: add a new
+ * one in database.ts with an upgrade() in migrations/.
+ */
+export const SCHEMA_V1 = {
+  accounts: 'id, type, name',
+  categories: 'id, kind, sortOrder',
+  transactions: 'id, date, type, accountId, toAccountId, categoryId, [accountId+date], updatedAt',
+  creditCards: 'accountId',
+  budgets: 'id, categoryId',
+  savingsGoals: 'id',
+  goalContributions: 'id, goalId, date',
+  exchangeRates: 'id, [from+to+date]',
+  settings: 'key',
+} as const
+
+export const CURRENT_SCHEMA_VERSION = 1
