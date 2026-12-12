@@ -147,6 +147,7 @@ export const es: Record<MessageKey, string> = {
   'reimb.reopen': "Reabrir",
   'reimb.assumeText': "Los {amount} restantes pasan a ser tu gasto en la categoría original. Ya no se debe nada.",
   'reimb.forgiveText': "Perdonas los {amount} restantes. Cuentan como tu gasto en la categoría original y ya no se debe nada.",
+  'reimb.intoHint': "El dinero se suma al saldo de esta cuenta. No tiene que ser la cuenta con la que pagaste.",
   'reimb.payment': "Pago recibido",
   'reimb.intoAccount': "Recibido en",
   'reimb.paymentSaved': "Pago registrado",

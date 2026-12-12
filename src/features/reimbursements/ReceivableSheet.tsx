@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { Sheet } from '@/components/ui/drawer'
 import { Button } from '@/components/ui/button'
-import { Field, Input, Select } from '@/components/ui/input'
+import { Field, Input } from '@/components/ui/input'
 import { ConfirmSheet } from '@/components/common/ConfirmSheet'
 import { Money } from '@/components/common/Money'
 import { MoneyField } from '@/components/common/MoneyField'
@@ -19,6 +19,8 @@ import { newId } from '@/utils/ids'
 import { categoryPath } from '@/i18n/names'
 import { t } from '@/i18n'
 
+const LAST_KEY = 'fapp:lastReimbursementAccountId'
+
 /** One amount owed: the original expense, its payments, and the ways to settle it. */
 export function ReceivableSheet({ info, personName, expense, onClose }: { info: ReceivableInfo; personName: string; expense?: Transaction; onClose: () => void }) {
   const r = info.receivable
@@ -33,7 +35,12 @@ export function ReceivableSheet({ info, personName, expense, onClose }: { info: 
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState<ReceivableClosure | 'delete' | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
-  const account = usable.find((a) => a.id === accountId) ?? usable[0]
+  // Default to where money usually lands: the last account used for a reimbursement, else the first non-card account.
+  const account =
+    usable.find((a) => a.id === accountId) ??
+    usable.find((a) => a.id === localStorage.getItem(LAST_KEY)) ??
+    usable.find((a) => a.type !== 'credit_card') ??
+    usable[0]
   const cat = catMap.get(expense?.categoryId ?? '')
   const accName = (id: string) => accounts?.find((a) => a.id === id)?.name ?? '—'
 
@@ -42,6 +49,7 @@ export function ReceivableSheet({ info, personName, expense, onClose }: { info: 
     setBusy(true)
     try {
       await recordReimbursement({ id: payId, receivableId: r.id, amount, accountId: account.id, date })
+      localStorage.setItem(LAST_KEY, account.id)
       toast(t('reimb.paymentSaved'))
       setPayId(newId())
       setAmount(Math.max(0, info.outstanding - amount) || null)
@@ -130,20 +138,28 @@ export function ReceivableSheet({ info, personName, expense, onClose }: { info: 
                   <Field label={t('reimb.payment')} htmlFor="pay-amount">
                     <MoneyField id="pay-amount" value={amount} onChange={setAmount} currency={r.currency} />
                   </Field>
-                  <div className="grid grid-cols-2 gap-3">
-                    <Field label={t('reimb.intoAccount')} htmlFor="pay-account">
-                      <Select id="pay-account" value={account?.id ?? ''} onChange={(e) => setAccountId(e.target.value)}>
-                        {usable.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                    <Field label={t('sheet.date')} htmlFor="pay-date">
-                      <Input id="pay-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-                    </Field>
+                  <div>
+                    <p className="mb-2 text-[13px] font-medium text-muted">{t('reimb.intoAccount')}</p>
+                    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('reimb.intoAccount')}>
+                      {usable.map((a) => (
+                        <button
+                          key={a.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={account?.id === a.id}
+                          onClick={() => setAccountId(a.id)}
+                          className={`flex h-10 items-center gap-2 rounded-full border px-3.5 text-[13px] font-medium transition ${account?.id === a.id ? 'border-primary bg-primary/10 text-ink' : 'border-border bg-bg text-muted'}`}
+                        >
+                          <span className="size-2.5 rounded-full" style={{ backgroundColor: a.color }} />
+                          {a.name}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="mt-1.5 text-xs text-faint">{t('reimb.intoHint')}</p>
                   </div>
+                  <Field label={t('sheet.date')} htmlFor="pay-date">
+                    <Input id="pay-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                  </Field>
                   <Button size="lg" className="w-full" disabled={!amount || amount > info.outstanding || busy || !date} onClick={pay}>
                     {t('reimb.receive')}
                   </Button>

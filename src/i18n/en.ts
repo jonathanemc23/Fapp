@@ -151,6 +151,7 @@ export const en = {
   'reimb.reopen': "Reopen",
   'reimb.assumeText': "The remaining {amount} becomes your own expense in the original category. Nothing is owed anymore.",
   'reimb.forgiveText': "You forgive the remaining {amount}. It counts as your own expense in the original category and nothing is owed anymore.",
+  'reimb.intoHint': "The money is added to this account’s balance. It doesn’t have to be the account you paid with.",
   'reimb.payment': "Payment received",
   'reimb.intoAccount': "Received in",
   'reimb.paymentSaved': "Payment recorded",
