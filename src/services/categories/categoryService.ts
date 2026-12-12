@@ -81,3 +81,15 @@ export async function deleteCategory(id: string): Promise<void> {
     await db.categories.delete(id)
   })
 }
+
+/** Saves a new order for sibling categories (main categories of one kind, or the subcategories of one parent). */
+export async function reorderCategories(ids: string[]): Promise<void> {
+  const now = nowISO()
+  await db.transaction('rw', db.categories, async () => {
+    const found = await db.categories.bulkGet(ids)
+    if (found.some((c) => !c)) throw new AppError('err.invalidCategory')
+    const parent = found[0]!.parentId ?? null
+    if (found.some((c) => (c!.parentId ?? null) !== parent || c!.kind !== found[0]!.kind)) throw new AppError('err.invalidCategory')
+    await db.categories.bulkPut(found.map((c, i) => ({ ...c!, sortOrder: i, updatedAt: now })))
+  })
+}

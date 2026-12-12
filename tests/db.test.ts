@@ -5,7 +5,7 @@ import { deleteAccount, saveAccount } from '@/services/accounts/accountService'
 import { saveTransaction } from '@/services/transactions/transactionService'
 import { buildBackup } from '@/services/backup/exportJson'
 import { AppError } from '@/db/errors'
-import { deleteCategory, saveCategory } from '@/services/categories/categoryService'
+import { deleteCategory, reorderCategories, saveCategory } from '@/services/categories/categoryService'
 import Dexie from 'dexie'
 import { SCHEMA_V1, SCHEMA_V3 } from '@/db/schema'
 
@@ -228,6 +228,18 @@ describe('database', () => {
     await saveCategory({ id, name: 'Panadería', kind: 'expense', icon: 'coffee', color: '#f97316', parentId: transport.id })
     expect((await db.categories.get(id))?.parentId).toBe(transport.id)
     expect(await db.transactions.where('categoryId').equals(id).count()).toBe(1)
+  })
+
+  it('reorders sibling categories only', async () => {
+    const mains = (await db.categories.orderBy('sortOrder').toArray()).filter((c) => c.kind === 'expense' && !c.parentId)
+    const ids = mains.map((c) => c.id)
+    await reorderCategories([ids[3], ...ids.filter((id) => id !== ids[3])])
+    const after = (await db.categories.orderBy('sortOrder').toArray()).filter((c) => c.kind === 'expense' && !c.parentId)
+    expect(after[0].id).toBe(ids[3])
+    expect(after.map((c) => c.sortOrder)).toEqual(after.map((_, i) => i))
+    // Mixing a main category with a subcategory is refused.
+    const sub = (await db.categories.toArray()).find((c) => c.parentId)!
+    await expect(reorderCategories([ids[0], sub.id])).rejects.toBeInstanceOf(AppError)
   })
 
   it('exports every table in the JSON backup', async () => {
