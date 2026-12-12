@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronRight, Plus, Trash2, X } from 'lucide-react'
+import { ChevronRight, CornerDownRight, Plus, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Select } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
@@ -29,6 +29,16 @@ export function FieldsEditor({
     const next = fields.map((f) => (f.id === id ? { ...f, ...patch } : f))
     onChange(patch.type ? unlink(next, id) : next)
   }
+  // A follow-up question goes right after its question (and that question's other follow-ups).
+  const addFollowUp = (ctrl: CategoryField, value: string | boolean) => {
+    const f: CategoryField = { id: newId(), label: '', type: 'text', required: false, showIf: { fieldId: ctrl.id, value } }
+    let at = fields.findIndex((x) => x.id === ctrl.id)
+    fields.forEach((x, i) => x.showIf?.fieldId === ctrl.id && (at = Math.max(at, i)))
+    const next = [...fields]
+    next.splice(at + 1, 0, f)
+    onChange(next)
+    setOpenId(f.id)
+  }
 
   return (
     <div>
@@ -46,6 +56,9 @@ export function FieldsEditor({
             <FieldForm
               key={f.id}
               field={f}
+              followUps={fields.filter((x) => x.showIf?.fieldId === f.id)}
+              canAdd={fields.length < 10}
+              onAddFollowUp={(v) => addFollowUp(f, v)}
               controllers={[...inherited, ...fields].filter((c) => c.id !== f.id && (c.type === 'boolean' || c.type === 'select') && c.showIf?.fieldId !== f.id)}
               onPatch={(p) => update(f.id, p)}
               onRemove={() => {
@@ -55,7 +68,8 @@ export function FieldsEditor({
               onDone={() => setOpenId(null)}
             />
           ) : (
-            <button key={f.id} type="button" onClick={() => setOpenId(f.id)} className="flex w-full items-center gap-2 px-4 py-3 text-left">
+            <button key={f.id} type="button" onClick={() => setOpenId(f.id)} className={`flex w-full items-center gap-2 py-3 pr-4 text-left ${f.showIf ? 'pl-9' : 'pl-4'}`}>
+              {f.showIf && <CornerDownRight className="-ml-5 size-4 shrink-0 text-faint" />}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-medium">{fieldLabel(f) || '—'}</span>
                 <span className="block truncate text-xs text-muted">
@@ -96,18 +110,25 @@ function conditionLabel(cond: NonNullable<CategoryField['showIf']>, all: Categor
 
 function FieldForm({
   field,
+  followUps,
+  canAdd,
+  onAddFollowUp,
   controllers,
   onPatch,
   onRemove,
   onDone,
 }: {
   field: CategoryField
+  followUps: CategoryField[]
+  canAdd: boolean
+  onAddFollowUp: (value: string | boolean) => void
   controllers: CategoryField[]
   onPatch: (p: Partial<CategoryField>) => void
   onRemove: () => void
   onDone: () => void
 }) {
   const [option, setOption] = useState('')
+  const [followOption, setFollowOption] = useState('')
   const addOption = () => {
     const v = option.trim()
     if (!v || field.options?.includes(v)) return
@@ -174,7 +195,55 @@ function FieldForm({
           </div>
         </div>
       )}
-      {controllers.length > 0 && (
+      {field.type === 'boolean' && (
+        <div className="rounded-xl bg-surface p-3">
+          <p className="text-[13px] font-medium">{t('fields.followUpTitle')}</p>
+          <p className="mb-2 text-xs text-faint">{t('fields.followUpHint')}</p>
+          {followUps.map((f) => (
+            <p key={f.id} className="flex items-center gap-1.5 py-1 text-sm text-muted">
+              <CornerDownRight className="size-3.5" /> {fieldLabel(f) || '—'}
+              <span className="text-xs text-faint">· {f.showIf?.value ? t('fields.yes') : t('fields.no')}</span>
+            </p>
+          ))}
+          {canAdd && (
+            <div className="mt-1 flex flex-wrap gap-2">
+              <Button variant="secondary" className="h-9 text-[13px]" onClick={() => onAddFollowUp(true)} disabled={!fieldLabel(field).trim()}>
+                <Plus className="size-4" /> {t('fields.followUpIf', { value: t('fields.yes') })}
+              </Button>
+              <Button variant="secondary" className="h-9 text-[13px]" onClick={() => onAddFollowUp(false)} disabled={!fieldLabel(field).trim()}>
+                <Plus className="size-4" /> {t('fields.followUpIf', { value: t('fields.no') })}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+      {field.type === 'select' && (field.options?.length ?? 0) > 0 && (
+        <div className="rounded-xl bg-surface p-3">
+          <p className="text-[13px] font-medium">{t('fields.followUpTitle')}</p>
+          <p className="mb-2 text-xs text-faint">{t('fields.followUpHintList')}</p>
+          {followUps.map((f) => (
+            <p key={f.id} className="flex items-center gap-1.5 py-1 text-sm text-muted">
+              <CornerDownRight className="size-3.5" /> {fieldLabel(f) || '—'}
+              <span className="text-xs text-faint">· {optionLabel(field, String(f.showIf?.value))}</span>
+            </p>
+          ))}
+          {canAdd && (
+            <div className="mt-1 flex gap-2">
+              <Select aria-label={t('fields.options')} value={followOption || field.options![0]} onChange={(e) => setFollowOption(e.target.value)} className="h-9 flex-1 text-[13px]">
+                {field.options!.map((o) => (
+                  <option key={o} value={o}>
+                    {optionLabel(field, o)}
+                  </option>
+                ))}
+              </Select>
+              <Button variant="secondary" className="h-9 text-[13px]" onClick={() => onAddFollowUp(followOption && field.options!.includes(followOption) ? followOption : field.options![0])} disabled={!fieldLabel(field).trim()}>
+                <Plus className="size-4" /> {t('fields.followUpAdd')}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+      {controllers.length > 0 && field.showIf && (
         <Field label={t('fields.showWhen')} htmlFor={`fc-${field.id}`} hint={field.showIf ? t('fields.showWhenHint') : undefined}>
           <Select
             id={`fc-${field.id}`}
