@@ -313,6 +313,10 @@ export const en = {
   'budgets.soonTitle': 'Coming in the next version',
   'budgets.soonText': 'You’ll be able to set monthly limits per category and track how much you’ve spent. This section arrives in Phase 2.',
   // stats
+  'stats.notSpecified': 'Not specified',
+  'stats.records': '{n}×',
+  'stats.byField': 'Details for {name}',
+  'stats.tapSubForDetail': 'Tap a subcategory to see only its details.',
   'stats.title': 'Insights',
   'stats.incomeVsExpenses': 'Income vs. expenses',
   'stats.monthlySummary': 'Monthly summary',

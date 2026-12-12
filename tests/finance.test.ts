@@ -168,3 +168,34 @@ describe('subcategories', () => {
     expect(sum(rollUpToParent(items, cats))).toBe(sum(items))
   })
 })
+
+describe('attributeBreakdowns', () => {
+  it('counts and sums records per answer, including follow-ups only when shown', async () => {
+    const { attributeBreakdowns } = await import('@/services/finance')
+    const base = { kind: 'expense' as const, icon: 'car', color: '#000000', isActive: true, sortOrder: 0, createdAt: '', updatedAt: '' }
+    const transport: Category = { ...base, id: 'tr', name: 'Transport', parentId: null }
+    const taxi: Category = {
+      ...base, id: 'taxi', name: 'Taxi', parentId: 'tr',
+      fields: [
+        { id: 'prov', label: 'Provider', type: 'select', options: ['Uber', 'DiDi'], required: false },
+        { id: 'other', label: 'Someone else', type: 'boolean', required: false },
+        { id: 'who', label: 'Who', type: 'text', required: false, showIf: { fieldId: 'other', value: true } },
+      ],
+    }
+    const cats = new Map([transport, taxi].map((c) => [c.id, c]))
+    const r = { start: '2026-12-01', end: '2026-12-31' }
+    const txs = [
+      tx({ type: 'expense', amount: 10_000, accountId: 'a', categoryId: 'taxi', attributes: { prov: 'Uber' } }),
+      tx({ type: 'expense', amount: 20_000, accountId: 'a', categoryId: 'taxi', attributes: { prov: 'DiDi', other: true, who: 'Ana ' } }),
+      tx({ type: 'expense', amount: 5_000, accountId: 'a', categoryId: 'taxi', attributes: { prov: 'DiDi', other: true, who: 'ana' } }),
+      tx({ type: 'expense', amount: 7_000, accountId: 'a', categoryId: 'taxi' }),
+      tx({ type: 'refund', amount: 1_000, accountId: 'a', categoryId: 'taxi', attributes: { prov: 'Uber' } }),
+      tx({ type: 'expense', amount: 99_000, accountId: 'a', categoryId: 'taxi', date: '2026-11-30', attributes: { prov: 'Uber' } }),
+    ]
+    const out = attributeBreakdowns(txs, r, 'expense', new Set(['tr', 'taxi']), cats, 'COP')
+    const by = (id: string) => out.find((f) => f.field.id === id)!.groups.map((g) => [g.value, g.count, g.amount])
+    expect(by('prov')).toEqual([['DiDi', 2, 25_000], ['Uber', 2, 9_000], [null, 1, 7_000]])
+    expect(by('other')).toEqual([[true, 2, 25_000], [false, 3, 16_000]])
+    expect(by('who')).toEqual([['Ana', 2, 25_000]]) // case and spaces ignored; only where shown
+  })
+})

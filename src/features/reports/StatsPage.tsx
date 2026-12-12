@@ -4,13 +4,14 @@ import { PeriodPicker, initialPeriod, type PeriodState } from '@/components/comm
 import { Segmented } from '@/components/ui/segmented'
 import { useSettings } from '@/app/SettingsProvider'
 import { useCategories, useCategoryMap, useExchangeRates, useTransactions } from '@/hooks/useData'
-import { breakdownForParent, incomeByCategory, monthlySeries, periodTotals, rollUpToParent, spendingByCategory } from '@/services/finance'
+import { attributeBreakdowns, breakdownForParent, incomeByCategory, monthlySeries, periodTotals, rollUpToParent, spendingByCategory } from '@/services/finance'
 import { CategoryBreakdown } from '@/features/dashboard/CategoryBreakdown'
 import { MonthlyChart } from '@/features/dashboard/MonthlyChart'
 import { Money } from '@/components/common/Money'
 import { formatMonthYear } from '@/utils/dates'
 import { categoryName } from '@/i18n/names'
 import { t } from '@/i18n'
+import { FieldBreakdownCard } from './FieldBreakdownCard'
 
 export function StatsPage() {
   const { primaryCurrency: cur } = useSettings()
@@ -20,6 +21,12 @@ export function StatsPage() {
   const [period, setPeriod] = useState<PeriodState>(() => initialPeriod('last_6'))
   const [kind, setKind] = useState<'expense' | 'income'>('expense')
   const [drill, setDrill] = useState<string | null>(null)
+  // Optional subcategory inside the drilled category, to narrow the field charts.
+  const [sub, setSub] = useState<string | null>(null)
+  const openDrill = (id: string | null) => {
+    setDrill(id)
+    setSub(null)
+  }
 
   const d = useMemo(() => {
     if (!txs || !rates) return null
@@ -32,6 +39,13 @@ export function StatsPage() {
   const byCat = d ? rollUpToParent(d.byLeaf, catMap) : []
   const drillItems = d && drill ? breakdownForParent(d.byLeaf, drill, catMap) : []
   const drillCat = drill ? catMap.get(drill) : undefined
+  const subCat = sub ? catMap.get(sub) : undefined
+  const fieldData = useMemo(() => {
+    if (!txs || !rates || !drill) return []
+    // The main category's own records count as "general"; selecting it narrows to them.
+    const scope = new Set(sub ? [sub] : [drill, ...[...catMap.values()].filter((c) => c.parentId === drill).map((c) => c.id)])
+    return attributeBreakdowns(txs, period.range, kind, scope, catMap, cur, rates)
+  }, [txs, rates, drill, sub, catMap, period, kind, cur])
 
   return (
     <>
@@ -83,7 +97,7 @@ export function StatsPage() {
               value={kind}
               onChange={(k) => {
                 setKind(k)
-                setDrill(null)
+                openDrill(null)
               }}
               className="mb-3"
               options={[
@@ -94,7 +108,7 @@ export function StatsPage() {
             <Panel className="p-4">
               {byCat.length ? (
                 <>
-                  <CategoryBreakdown items={byCat} categories={catMap} currency={cur} onSelect={(id) => setDrill(drill === id ? null : id)} selectedId={drill} />
+                  <CategoryBreakdown items={byCat} categories={catMap} currency={cur} onSelect={(id) => openDrill(drill === id ? null : id)} selectedId={drill} />
                   {!drill && <p className="mt-4 text-center text-xs text-faint">{t('stats.tapForDetail')}</p>}
                 </>
               ) : (
@@ -104,8 +118,19 @@ export function StatsPage() {
             {drillCat && drillItems.length > 0 && (
               <Panel className="mt-3 p-4">
                 <p className="mb-3 text-sm font-semibold">{t('stats.subOf', { name: categoryName(drillCat) })}</p>
-                <CategoryBreakdown items={drillItems} categories={catMap} currency={cur} generalId={drill!} />
+                <CategoryBreakdown items={drillItems} categories={catMap} currency={cur} generalId={drill!} onSelect={(id) => setSub(sub === id ? null : id)} selectedId={sub} />
+                {drillItems.length > 1 && <p className="mt-4 text-center text-xs text-faint">{t('stats.tapSubForDetail')}</p>}
               </Panel>
+            )}
+            {drillCat && fieldData.length > 0 && (
+              <div className="mt-3 space-y-3">
+                <p className="px-1 text-sm font-semibold">
+                  {t('stats.byField', { name: subCat ? (sub === drill ? t('cat.direct', { name: categoryName(drillCat) }) : categoryName(subCat)) : categoryName(drillCat) })}
+                </p>
+                {fieldData.map((f) => (
+                  <FieldBreakdownCard key={f.field.id} data={f} currency={cur} color={(subCat ?? drillCat).color} />
+                ))}
+              </div>
             )}
           </Section>
           <p className="px-5 pt-4 text-center text-xs text-faint">{t('stats.more')}</p>
