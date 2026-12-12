@@ -1,4 +1,4 @@
-import type { Category, CategoryKind } from '@/types/domain'
+import type { Category, CategoryField, CategoryKind } from '@/types/domain'
 import { newId, nowISO } from '@/utils/ids'
 
 type Seed = [systemKey: string, spanishName: string, icon: string, color: string]
@@ -71,7 +71,7 @@ export const SUBCATEGORY_SEED: Record<string, SubSeed[]> = {
   transport: [
     ['fuel', 'Gasolina', 'fuel'],
     ['public_transport', 'Transporte público', 'bus-front'],
-    ['taxi_apps', 'Taxi y apps', 'car-taxi-front'],
+    ['taxi_apps', 'Taxi y apps', 'map-pinned'],
     ['parking_tolls', 'Parqueadero y peajes', 'square-parking'],
     ['motorcycle', 'Moto', 'motorbike'],
     ['vehicle_maintenance', 'Mantenimiento del vehículo', 'wrench'],
@@ -118,6 +118,16 @@ export const SUBCATEGORY_SEED: Record<string, SubSeed[]> = {
   ],
 }
 
+/** Built-in custom fields for some default subcategories (fresh ids each time). */
+export function defaultFields(systemKey: string | null | undefined): CategoryField[] | undefined {
+  if (systemKey === 'taxi_apps')
+    return [
+      { id: newId(), key: 'ride_provider', label: 'Proveedor', type: 'select', options: ['Uber', 'DiDi', 'inDrive', 'Cabify', 'Picap', 'other'], required: false },
+      { id: newId(), key: 'ride_vehicle', label: 'Tipo de vehículo', type: 'select', options: ['car', 'motorbike'], required: false },
+    ]
+  return undefined
+}
+
 /** Builds the default subcategories for one parent (used by first install and the v3 migration). */
 export function defaultSubcategories(parent: Pick<Category, 'id' | 'kind' | 'color' | 'systemKey'>, now = nowISO()): Category[] {
   return (SUBCATEGORY_SEED[parent.systemKey ?? ''] ?? []).map(([systemKey, name, icon], i) => ({
@@ -126,6 +136,7 @@ export function defaultSubcategories(parent: Pick<Category, 'id' | 'kind' | 'col
     systemKey,
     parentId: parent.id,
     kind: parent.kind,
+    ...(defaultFields(systemKey) ? { fields: defaultFields(systemKey) } : {}),
     icon,
     color: parent.color,
     isActive: true,

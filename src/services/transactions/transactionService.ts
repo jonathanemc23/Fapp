@@ -5,6 +5,7 @@ import type { Transaction, TransactionType } from '@/types/domain'
 import { isValidISODate } from '@/utils/dates'
 import { nowISO } from '@/utils/ids'
 import { MAX_MINOR } from '@/utils/money'
+import { cleanAttributes } from '@/services/categories/fields'
 
 export const transactionInputSchema = z.object({
   id: z.uuid(),
@@ -18,6 +19,7 @@ export const transactionInputSchema = z.object({
   description: z.string().trim().max(120).default(''),
   notes: z.string().trim().max(1000).default(''),
   refundOfId: z.string().nullable().default(null),
+  attributes: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
 })
 
 export type TransactionInput = z.input<typeof transactionInputSchema>
@@ -51,6 +53,7 @@ export async function saveTransaction(input: TransactionInput): Promise<Transact
     let toAccountId: string | null = null
     let toAmount: number | null = null
     let categoryId: string | null = null
+    let attributes: Record<string, string | number | boolean> | undefined
 
     if (kind) {
       if (!data.categoryId) throw new AppError('err.categoryRequired')
@@ -58,6 +61,16 @@ export async function saveTransaction(input: TransactionInput): Promise<Transact
       if (!category) throw new AppError('err.categoryMissing')
       if (category.kind !== kind) throw new AppError('err.categoryKind')
       categoryId = category.id
+      const parent = category.parentId ? await db.categories.get(category.parentId) : undefined
+      const fields = [...(parent?.fields ?? []), ...(category.fields ?? [])]
+      const cleaned = cleanAttributes(fields, data.attributes)
+      if (!cleaned.ok) throw new AppError(cleaned.field.required ? 'err.fieldRequired' : 'err.fieldInvalid')
+      // Keep values of fields that were removed from the category since (only when the category is unchanged).
+      const kept: Record<string, string | number | boolean> = {}
+      if (existing?.attributes && existing.categoryId === category.id)
+        for (const [k, v] of Object.entries(existing.attributes)) if (!fields.some((f) => f.id === k)) kept[k] = v
+      const merged = { ...kept, ...cleaned.value }
+      if (Object.keys(merged).length) attributes = merged
     } else {
       if (!data.toAccountId || data.toAccountId === data.accountId)
         throw new AppError('err.transferTarget')
@@ -82,6 +95,7 @@ export async function saveTransaction(input: TransactionInput): Promise<Transact
       description: data.description,
       notes: data.notes,
       refundOfId: data.type === 'refund' ? data.refundOfId : null,
+      ...(attributes ? { attributes } : {}),
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     }

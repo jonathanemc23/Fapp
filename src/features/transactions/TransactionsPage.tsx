@@ -12,6 +12,8 @@ import { useAccountMap, useAccounts, useCategories, useCategoryMap, useTransacti
 import type { Transaction, TransactionType } from '@/types/domain'
 import { formatDayHeading } from '@/utils/dates'
 import { TransactionRow } from './TransactionRow'
+import { attributeSummary } from '@/i18n/fields'
+import { fieldsFor } from '@/services/categories/fields'
 import { t as tr } from '@/i18n'
 import { categoryName, categoryPath } from '@/i18n/names'
 
@@ -52,9 +54,8 @@ export function TransactionsPage() {
       if (filters.to && t.date > filters.to) return false
       if (q) {
         const cat = catMap.get(t.categoryId ?? '')
-        const hay = [t.description, t.notes, cat ? categoryPath(cat, catMap) : '', cat?.name, accMap.get(t.accountId)?.name]
+        const hay = [t.description, t.notes, cat ? categoryPath(cat, catMap) : '', cat?.name, accMap.get(t.accountId)?.name, attributeSummary(t.attributes, fieldsFor(cat, catMap))]
           .join(' ')
-          
           .toLocaleLowerCase()
         if (!hay.includes(q)) return false
       }

@@ -4,6 +4,7 @@ import { Money } from '@/components/common/Money'
 import type { Account, Category, Transaction } from '@/types/domain'
 import { t } from '@/i18n'
 import { categoryName } from '@/i18n/names'
+import { attributeSummary } from '@/i18n/fields'
 
 export function TransactionRow({
   tx,
@@ -25,7 +26,8 @@ export function TransactionRow({
   const catLabel = category ? (parent ? `${categoryName(parent)} › ${categoryName(category)}` : categoryName(category)) : null
   const title =
     tx.description || (tx.type === 'transfer' ? t('tx.transferTo', { name: toAccount?.name ?? t('tx.otherAccount') }) : (catLabel ?? t('chart.uncategorized')))
-  const subtitle = tx.type === 'transfer' ? account?.name : [tx.description ? catLabel : null, account?.name].filter(Boolean).join(' · ')
+  const attrs = tx.type === 'transfer' ? '' : attributeSummary(tx.attributes, [...(parent?.fields ?? []), ...(category?.fields ?? [])])
+  const subtitle = tx.type === 'transfer' ? account?.name : [tx.description ? catLabel : null, attrs, account?.name].filter(Boolean).join(' · ')
   return (
     <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left transition active:bg-surface-2">
       {tx.type === 'transfer' ? (

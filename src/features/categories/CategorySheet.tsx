@@ -12,7 +12,8 @@ import { useToast } from '@/app/ToastProvider'
 import { useCategories } from '@/hooks/useData'
 import { toUserMessage } from '@/db/errors'
 import { deleteCategory, saveCategory } from '@/services/categories/categoryService'
-import type { Category, CategoryKind } from '@/types/domain'
+import type { Category, CategoryField, CategoryKind } from '@/types/domain'
+import { FieldsEditor } from './FieldsEditor'
 import { newId } from '@/utils/ids'
 import { t } from '@/i18n'
 import { categoryName } from '@/i18n/names'
@@ -42,6 +43,8 @@ export function CategorySheet({
   const [color, setColor] = useState(edit?.color ?? defaultColor ?? '#6366f1')
   const [isActive, setIsActive] = useState(edit?.isActive ?? true)
   const [parentId, setParentId] = useState<string>(edit?.parentId ?? defaultParentId ?? '')
+  const [fields, setFields] = useState<CategoryField[]>(edit?.fields ?? [])
+  const parent = categories?.find((c) => c.id === parentId)
   const hasChildren = !!edit && !!categories?.some((c) => c.parentId === edit.id)
   const parentOptions = (categories ?? []).filter((c) => !c.parentId && c.kind === kind && c.id !== edit?.id)
 
@@ -51,7 +54,7 @@ export function CategorySheet({
     try {
       // Renaming a built-in category turns it into a custom one with a fixed name.
       const systemKey = edit?.systemKey && name.trim() === originalName ? edit.systemKey : null
-      await saveCategory({ id, name, kind, icon, color, isActive, systemKey, parentId: parentId || null })
+      await saveCategory({ id, name, kind, icon, color, isActive, systemKey, parentId: parentId || null, fields: fields.filter((f) => f.label.trim()) })
       toast(edit ? t('cat.updated') : t('cat.created'))
       onOpenChange(false)
     } catch (e) {
@@ -127,6 +130,7 @@ export function CategorySheet({
               </Select>
             </Field>
           )}
+          <FieldsEditor fields={fields} onChange={setFields} inherited={parent?.fields ?? []} inheritedFrom={parent ? categoryName(parent) : undefined} />
           <IconColorPicker icon={icon} color={color} onIcon={setIcon} onColor={setColor} />
           {edit && (
             <div className="flex items-center justify-between rounded-2xl bg-surface px-4 py-3">

@@ -63,7 +63,7 @@ describe('database', () => {
 
     const v3 = new FappDB(name)
     await v3.open()
-    expect(v3.verno).toBe(4)
+    expect(v3.verno).toBe(5)
     const cats = await v3.categories.toArray()
     const byId = (id: string) => cats.find((c) => c.id === id)
     expect(byId('a')).toMatchObject({ systemKey: 'food', parentId: null, name: 'Alimentación' })
@@ -157,13 +157,35 @@ describe('database', () => {
     await db4.open()
     const cats = await db4.categories.toArray()
     const get = (id: string) => cats.find((c) => c.id === id)!
-    expect(get('taxi').icon).toBe('car-taxi-front') // default icon upgraded
+    expect(get('taxi').icon).toBe('map-pinned') // default icon upgraded
+    expect(get('taxi').fields?.map((f) => f.key)).toEqual(['ride_provider', 'ride_vehicle']) // v5 default fields
     expect(get('bus').icon).toBe('plane') // user's choice kept
     expect(get('tr').icon).toBe('car') // main categories untouched
     const added = cats.filter((c) => c.parentId === 'tr' && !['taxi', 'fuel', 'bus'].includes(c.id)).map((c) => c.systemKey).sort()
     expect(added).toEqual(['motorcycle', 'parking_tolls', 'vehicle_maintenance'])
     db4.close()
     await Dexie.delete(name)
+  })
+
+  it('stores custom field values and enforces required fields', async () => {
+    const { acc } = await setup()
+    const taxi = (await db.categories.toArray()).find((c) => c.systemKey === 'taxi_apps')!
+    const [provider, vehicle] = taxi.fields!
+    const base = { type: 'expense' as const, amount: 12_000, accountId: acc.id, categoryId: taxi.id, date: '2026-12-10' }
+    const ok = await saveTransaction({ id: crypto.randomUUID(), ...base, attributes: { [provider.id]: 'DiDi', [vehicle.id]: 'motorbike', stray: 'x' } })
+    expect(ok.attributes).toEqual({ [provider.id]: 'DiDi', [vehicle.id]: 'motorbike' }) // unknown keys dropped
+    await expect(saveTransaction({ id: crypto.randomUUID(), ...base, attributes: { [vehicle.id]: 'bicycle' } })).rejects.toBeInstanceOf(AppError)
+    // Optional fields may be left empty.
+    expect((await saveTransaction({ id: crypto.randomUUID(), ...base })).attributes).toBeUndefined()
+    // Make one required on the parent (Transportation): it now applies to the subcategory too.
+    const transport = await db.categories.get(taxi.parentId!)
+    const field = { id: 'plate', label: 'Plate', type: 'text' as const, required: true }
+    await saveCategory({ ...transport!, fields: [field] })
+    await expect(saveTransaction({ id: crypto.randomUUID(), ...base })).rejects.toBeInstanceOf(AppError)
+    const withPlate = await saveTransaction({ id: crypto.randomUUID(), ...base, attributes: { plate: ' ABC123 ' } })
+    expect(withPlate.attributes).toEqual({ plate: 'ABC123' })
+    // A list field needs options.
+    await expect(saveCategory({ ...transport!, fields: [{ id: 'x', label: 'X', type: 'select', required: false, options: [] }] })).rejects.toBeInstanceOf(AppError)
   })
 
   it('creates, moves and protects subcategories', async () => {
@@ -195,7 +217,7 @@ describe('database', () => {
     await saveTransaction({ id: crypto.randomUUID(), type: 'income', amount: 5_000_000, accountId: acc.id, categoryId: salary.id, date: '2026-12-01' })
     const b = await buildBackup()
     expect(b.format).toBe('fapp-backup')
-    expect(b.schemaVersion).toBe(4)
+    expect(b.schemaVersion).toBe(5)
     expect(b.data.accounts).toHaveLength(1)
     expect(b.data.transactions).toHaveLength(1)
     expect(b.data.categories.filter((c) => !c.parentId)).toHaveLength(16)

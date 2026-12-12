@@ -28,4 +28,9 @@ export function t(key: MessageKey, vars?: Record<string, string | number>): stri
   return s
 }
 
+/** True when `key` is a known message key (for optional translations such as built-in options). */
+export function hasMessage(key: string): key is MessageKey {
+  return key in en
+}
+
 export const LANG_LABELS: Record<Lang, string> = { en: 'English', es: 'Español' }

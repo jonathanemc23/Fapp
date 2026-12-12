@@ -25,6 +25,28 @@ export interface Account {
 
 export type CategoryKind = 'income' | 'expense'
 
+export type FieldType = 'text' | 'number' | 'select' | 'boolean' | 'date'
+
+/**
+ * A custom field ("dynamic attribute") a category asks for when recording a transaction.
+ * Fields defined on a main category also apply to its subcategories.
+ */
+export interface CategoryField {
+  /** Stable id; transaction values are keyed by it, so renaming a field keeps its data. */
+  id: string
+  label: string
+  type: FieldType
+  /** Choices for `select` fields. */
+  options?: string[]
+  required: boolean
+  /** Set on built-in fields so the label and options follow the app language. */
+  key?: string
+  /** True once the user renamed a built-in field; its options still follow the language. */
+  labelEdited?: boolean
+}
+
+export type AttributeValue = string | number | boolean
+
 export interface Category {
   id: string
   name: string
@@ -37,6 +59,8 @@ export interface Category {
   systemKey?: string | null
   /** Parent category for a subcategory (one level only); null for a main category. Same kind as the parent. */
   parentId?: string | null
+  /** Extra fields asked for when recording in this category. */
+  fields?: CategoryField[]
   createdAt: string
   updatedAt: string
 }
@@ -68,6 +92,8 @@ export interface Transaction {
   notes: string
   /** Original expense for a refund (optional). */
   refundOfId: string | null
+  /** Values of the category's custom fields, keyed by field id. */
+  attributes?: Record<string, AttributeValue>
   createdAt: string
   updatedAt: string
 }

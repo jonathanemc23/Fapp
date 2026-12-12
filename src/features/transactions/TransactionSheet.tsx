@@ -13,7 +13,9 @@ import { useAccounts, useCategories } from '@/hooks/useData'
 import { useToast } from '@/app/ToastProvider'
 import { toUserMessage } from '@/db/errors'
 import { deleteTransaction, saveTransaction } from '@/services/transactions/transactionService'
-import type { Transaction } from '@/types/domain'
+import type { AttributeValue, Transaction } from '@/types/domain'
+import { fieldsFor, isEmptyValue } from '@/services/categories/fields'
+import { AttributeFields } from './AttributeFields'
 import { todayISO } from '@/utils/dates'
 import { newId } from '@/utils/ids'
 import { cn } from '@/utils/cn'
@@ -51,6 +53,7 @@ export function TransactionSheet({
   const [description, setDescription] = useState(edit?.description ?? '')
   const [notes, setNotes] = useState(edit?.notes ?? '')
   const [showNotes, setShowNotes] = useState(!!edit?.notes)
+  const [attributes, setAttributes] = useState<Record<string, AttributeValue>>(edit?.attributes ?? {})
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
@@ -76,7 +79,17 @@ export function TransactionSheet({
     [categories, mainId, edit?.categoryId],
   )
 
-  const canSave = !!amount && amount > 0 && !!categoryId && !!selectedAccountId && !!date && !saving
+  const fields = useMemo(() => fieldsFor(selected, categories ?? []), [selected, categories])
+  const missingRequired = fields.some((f) => f.required && f.type !== 'boolean' && isEmptyValue(attributes[f.id]))
+  const setAttr = (id: string, v: AttributeValue | undefined) =>
+    setAttributes((a) => {
+      const next = { ...a }
+      if (v === undefined || v === '') delete next[id]
+      else next[id] = v
+      return next
+    })
+
+  const canSave = !!amount && amount > 0 && !!categoryId && !!selectedAccountId && !!date && !missingRequired && !saving
 
   async function handleSave() {
     if (!canSave) return
@@ -91,6 +104,7 @@ export function TransactionSheet({
         date,
         description,
         notes: showNotes ? notes : '',
+        attributes: Object.fromEntries(Object.entries(attributes).filter(([k]) => fields.some((f) => f.id === k))),
       })
       localStorage.setItem(LAST_ACCOUNT_KEY, selectedAccountId!)
       toast(edit ? t('sheet.updated') : type === 'income' ? t('sheet.savedIncome') : t('sheet.savedExpense'))
@@ -212,6 +226,8 @@ export function TransactionSheet({
                 </div>
               )}
             </div>
+
+            {fields.length > 0 && <AttributeFields fields={fields} values={attributes} onChange={setAttr} />}
 
             <div className="grid grid-cols-2 gap-3">
               <Field label={t('sheet.account')} htmlFor="tx-account">

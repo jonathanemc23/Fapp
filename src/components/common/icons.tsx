@@ -160,12 +160,32 @@ import {
   Wine,
   Wrench,
   Zap,
+  SmartphoneNfc,
+  SmartphoneCharging,
+  TabletSmartphone,
+  PhoneCall,
+  MessageCircle,
+  Signal,
+  MapPinned,
+  MapPin,
+  Route,
+  Navigation,
   type LucideIcon,
 } from 'lucide-react'
 import type { MessageKey } from '@/i18n'
 
 /** Icons available for categories and accounts, stored by name in the database. */
 export const ICONS: Record<string, LucideIcon> = {
+  'smartphone-nfc': SmartphoneNfc,
+  'smartphone-charging': SmartphoneCharging,
+  'tablet-smartphone': TabletSmartphone,
+  'phone-call': PhoneCall,
+  'message-circle': MessageCircle,
+  'signal': Signal,
+  'map-pinned': MapPinned,
+  'map-pin': MapPin,
+  'route': Route,
+  'navigation': Navigation,
   'ambulance': Ambulance,
   'apple': Apple,
   'armchair': Armchair,
@@ -331,8 +351,8 @@ export const ICONS: Record<string, LucideIcon> = {
 
 /** Icon picker groups (labels are translation keys `icons.<id>`). */
 export const ICON_GROUPS: Array<{ id: string; icons: string[] }> = [
-  { id: 'transport', icons: ['car', 'car-front', 'car-taxi-front', 'motorbike', 'scooter', 'bike', 'bus', 'bus-front', 'train-front', 'tram-front', 'truck', 'caravan', 'fuel', 'square-parking', 'parking-meter', 'ship', 'sailboat', 'plane', 'plane-takeoff', 'cable-car', 'tractor', 'ambulance', 'wrench'] },
-  { id: 'home', icons: ['house', 'building', 'building-2', 'key', 'sofa', 'armchair', 'bed', 'lamp', 'lightbulb', 'zap', 'plug', 'droplet', 'flame', 'shower-head', 'bath', 'washing-machine', 'refrigerator', 'microwave', 'hammer', 'paint-roller', 'trash-2', 'wifi', 'phone', 'smartphone', 'tv'] },
+  { id: 'transport', icons: ['car', 'car-front', 'car-taxi-front', 'smartphone', 'map-pinned', 'map-pin', 'route', 'navigation', 'motorbike', 'scooter', 'bike', 'bus', 'bus-front', 'train-front', 'tram-front', 'truck', 'caravan', 'fuel', 'square-parking', 'parking-meter', 'ship', 'sailboat', 'plane', 'plane-takeoff', 'cable-car', 'tractor', 'ambulance', 'wrench'] },
+  { id: 'home', icons: ['house', 'building', 'building-2', 'key', 'sofa', 'armchair', 'bed', 'lamp', 'lightbulb', 'zap', 'plug', 'droplet', 'flame', 'shower-head', 'bath', 'washing-machine', 'refrigerator', 'microwave', 'hammer', 'paint-roller', 'trash-2', 'wifi', 'phone', 'phone-call', 'smartphone', 'smartphone-nfc', 'smartphone-charging', 'tablet-smartphone', 'message-circle', 'signal', 'tv'] },
   { id: 'food', icons: ['utensils', 'shopping-cart', 'shopping-basket', 'coffee', 'pizza', 'sandwich', 'soup', 'salad', 'beef', 'egg', 'milk', 'apple', 'carrot', 'croissant', 'cake-slice', 'ice-cream-cone', 'cup-soda', 'beer', 'wine', 'package'] },
   { id: 'shopping', icons: ['shopping-bag', 'shirt', 'footprints', 'watch', 'gem', 'glasses', 'gift', 'tag', 'percent', 'store', 'laptop', 'headphones', 'camera', 'receipt', 'receipt-text'] },
   { id: 'health', icons: ['heart-pulse', 'heart', 'stethoscope', 'pill', 'syringe', 'hospital', 'shield', 'dumbbell', 'volleyball', 'trophy', 'sparkles', 'scissors', 'brush', 'spray-can', 'baby'] },

@@ -15,6 +15,7 @@ import { defaultCategories } from './seed'
 import { upgradeToV2 } from './migrations/v2'
 import { upgradeToV3 } from './migrations/v3'
 import { upgradeToV4 } from './migrations/v4'
+import { upgradeToV5 } from './migrations/v5'
 
 export class FappDB extends Dexie {
   accounts!: EntityTable<Account, 'id'>
@@ -36,6 +37,8 @@ export class FappDB extends Dexie {
     this.version(3).stores(SCHEMA_V3).upgrade(upgradeToV3)
     // v4: more specific default icons and new default subcategories (no index change).
     this.version(4).stores(SCHEMA_V3).upgrade(upgradeToV4)
+    // v5: custom fields per category (stored on the category, no index change); defaults for ride apps.
+    this.version(5).stores(SCHEMA_V3).upgrade(upgradeToV5)
     // Runs once, inside the transaction that creates the database.
     this.on('populate', (tx) => {
       tx.table('categories').bulkAdd(defaultCategories())
