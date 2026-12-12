@@ -160,6 +160,11 @@ export function ReceivableSheet({ info, personName, expense, onClose }: { info: 
                   <Field label={t('sheet.date')} htmlFor="pay-date">
                     <Input id="pay-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
                   </Field>
+                  {account && date && date < account.openingDate && (
+                    <p className="text-xs text-warning" role="status">
+                      {t('sheet.beforeOpening', { name: account.name, date: formatDate(account.openingDate) })}
+                    </p>
+                  )}
                   <Button size="lg" className="w-full" disabled={!amount || amount > info.outstanding || busy || !date} onClick={pay}>
                     {t('reimb.receive')}
                   </Button>
