@@ -8,7 +8,10 @@ import { Money } from '@/components/common/Money'
 import { PeriodPicker, initialPeriod, type PeriodState } from '@/components/common/PeriodPicker'
 import { useSettings } from '@/app/SettingsProvider'
 import { useOpenTransactionSheet } from '@/app/TransactionSheetProvider'
-import { useAccountMap, useAccounts, useCategories, useCategoryMap, useExchangeRates, useTransactions } from '@/hooks/useData'
+import { useAccountMap, useAccounts, useCategories, useCategoryMap, useExchangeRates, useReceivables, useReportTransactions, useTransactions } from '@/hooks/useData'
+import { useSharingLabels } from '@/features/transactions/useSharing'
+import { receivableInfos } from '@/services/shared/receivables'
+import { convertMinor } from '@/services/finance'
 import { accountBalance, financialPosition, monthlySeries, periodTotals, rollUpToParent, spendingByCategory } from '@/services/finance'
 import { addMonths, parseISODate, toISODate, todayISO } from '@/utils/dates'
 import { TransactionRow } from '@/features/transactions/TransactionRow'
@@ -31,6 +34,10 @@ export function DashboardPage() {
   const catMap = useCategoryMap(categories)
   const accMap = useAccountMap(accounts)
   const openSheet = useOpenTransactionSheet()
+  const sharing = useSharingLabels()
+  const receivables = useReceivables()
+  // Reports count only your share of shared expenses; balances use the real movements.
+  const reportTxs = useReportTransactions(txs)
   const [period, setPeriod] = useState<PeriodState>(() => initialPeriod())
   // '' means all accounts. Remembered on this device only.
   const [accountId, setAccountIdState] = useState<string>(() => localStorage.getItem(ACCOUNT_KEY) ?? '')
@@ -44,10 +51,13 @@ export function DashboardPage() {
   const selectedId = account ? accountId : ''
 
   const data = useMemo(() => {
-    if (!accounts || !txs || !rates) return null
+    if (!accounts || !txs || !rates || !reportTxs || !receivables) return null
     const acc = accountId ? accounts.find((a) => a.id === accountId) : undefined
     // Income and expenses of the chosen account; transfers never count as either.
     const scoped = acc ? txs.filter((x) => x.accountId === acc.id || x.toAccountId === acc.id) : txs
+    const scopedReport = acc ? reportTxs.filter((x) => x.accountId === acc.id || x.toAccountId === acc.id) : reportTxs
+    // Money others still owe you is an asset (all accounts view only).
+    const owedToYou = acc ? 0 : receivableInfos(receivables, txs).reduce((s, i) => s + (convertMinor(i.outstanding, i.receivable.currency, cur, rates) ?? 0), 0)
     const today = todayISO()
     // Position is shown as of today, or as of the end of a past period.
     const asOf = period.range.end < today ? period.range.end : today
@@ -58,11 +68,12 @@ export function DashboardPage() {
       position: financialPosition(acc ? [acc] : accounts, txs, cur, rates, asOf),
       balance: acc ? accountBalance(acc, txs, asOf) : 0,
       scoped,
-      totals: periodTotals(scoped, period.range, cur, rates),
-      spending: rollUpToParent(spendingByCategory(scoped, period.range, cur, rates), catMap),
-      series: monthlySeries(scoped, seriesRange, cur, rates),
+      owedToYou,
+      totals: periodTotals(scopedReport, period.range, cur, rates),
+      spending: rollUpToParent(spendingByCategory(scopedReport, period.range, cur, rates), catMap),
+      series: monthlySeries(scopedReport, seriesRange, cur, rates),
     }
-  }, [accounts, txs, rates, period, cur, catMap, accountId])
+  }, [accounts, txs, rates, period, cur, catMap, accountId, reportTxs, receivables])
 
   if (!data) return <PageHeader title={t('home.title')} />
 
@@ -84,7 +95,8 @@ export function DashboardPage() {
     )
   }
 
-  const { position, totals, spending, series, balance, scoped } = data
+  const { position, totals, spending, series, balance, scoped, owedToYou } = data
+  const netWorth = position.netWorth + owedToYou
   const recent = scoped.slice(0, 5)
   const unconverted = position.unconverted + totals.unconverted
   const savingsPct = totals.savingsRate === null ? null : Math.round(totals.savingsRate * 100)
@@ -124,15 +136,21 @@ export function DashboardPage() {
         ) : (
           <>
             <p className="text-[13px] font-medium text-muted">{t('home.netWorth')}</p>
-            <Money value={position.netWorth} currency={cur} tone={position.netWorth < 0 ? 'negative' : 'none'} className="block text-[40px] leading-tight font-bold tracking-tight" />
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            <Money value={netWorth} currency={cur} tone={netWorth < 0 ? 'negative' : 'none'} className="block text-[40px] leading-tight font-bold tracking-tight" />
+            <div className={`mt-3 grid gap-2 ${owedToYou > 0 ? 'grid-cols-3' : 'grid-cols-2'}`}>
               {[
                 { label: t('home.youHave'), value: position.assets },
+                ...(owedToYou > 0 ? [{ label: t('reimb.owedToYou'), value: owedToYou, to: '/mas/reembolsos' }] : []),
                 { label: t('home.youOwe'), value: position.liabilities, neg: true },
-              ].map((k) => (
+              ].map((k: { label: string; value: number; neg?: boolean; to?: string }) => k.to ? (
+                <Link key={k.label} to={k.to} className="rounded-2xl bg-surface px-3 py-2.5 active:opacity-80">
+                  <p className="text-[11px] font-medium text-muted">{k.label}</p>
+                  <Money value={k.value} currency={cur} compact={Math.abs(k.value) >= 10_000_000} className="block truncate text-[15px] font-semibold text-positive" />
+                </Link>
+              ) : (
                 <div key={k.label} className="rounded-2xl bg-surface px-3 py-2.5">
                   <p className="text-[11px] font-medium text-muted">{k.label}</p>
-                  <Money value={k.value} currency={cur} compact={Math.abs(k.value) >= 100_000_000} className={`block truncate text-[15px] font-semibold ${k.neg && k.value > 0 ? 'text-negative' : ''}`} />
+                  <Money value={k.value} currency={cur} compact={Math.abs(k.value) >= (owedToYou > 0 ? 10_000_000 : 100_000_000)} className={`block truncate text-[15px] font-semibold ${k.neg && k.value > 0 ? 'text-negative' : ''}`} />
                 </div>
               ))}
             </div>
@@ -212,7 +230,7 @@ export function DashboardPage() {
         {recent.length ? (
           <Panel className="divide-y divide-border overflow-hidden">
             {recent.map((t) => (
-              <TransactionRow key={t.id} tx={t} category={catMap.get(t.categoryId ?? '')}
+              <TransactionRow key={t.id} tx={t} label={sharing.title(t)} shared={sharing.shared(t)} category={catMap.get(t.categoryId ?? '')}
                       parent={catMap.get(catMap.get(t.categoryId ?? '')?.parentId ?? '')} account={accMap.get(t.accountId)} toAccount={accMap.get(t.toAccountId ?? '')} onClick={() => openSheet({ edit: t })} />
             ))}
           </Panel>

@@ -32,7 +32,8 @@ export function periodTotals(
   let expenses = 0
   let unconverted = 0
   for (const tx of txs) {
-    if (tx.type === 'transfer' || !inRange(tx.date, range)) continue
+    // Transfers and reimbursements move or recover money; they are neither income nor expenses.
+    if (tx.type === 'transfer' || tx.type === 'reimbursement' || !inRange(tx.date, range)) continue
     const v = convertMinor(tx.amount, tx.currency, primary, rates, tx.date)
     if (v === null) {
       unconverted++
@@ -112,14 +113,15 @@ export function monthlySeries(
   const months = monthsBetween(range.start, range.end)
   const map = new Map(months.map((m) => [m, { month: m, income: 0, expenses: 0, net: 0 }]))
   for (const tx of txs) {
-    if (tx.type === 'transfer' || !inRange(tx.date, range)) continue
+    // Transfers and reimbursements move or recover money; they are neither income nor expenses.
+    if (tx.type === 'transfer' || tx.type === 'reimbursement' || !inRange(tx.date, range)) continue
     const p = map.get(monthKey(tx.date))
     if (!p) continue
     const v = convertMinor(tx.amount, tx.currency, primary, rates, tx.date)
     if (v === null) continue
     if (tx.type === 'income') p.income += v
     else if (tx.type === 'expense') p.expenses += v
-    else p.expenses -= v
+    else if (tx.type === 'refund') p.expenses -= v
   }
   for (const p of map.values()) p.net = p.income - p.expenses
   return months.map((m) => map.get(m)!)

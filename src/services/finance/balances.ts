@@ -5,6 +5,7 @@ import type { Account, Transaction } from '@/types/domain'
  *
  *   income   → +amount on accountId
  *   refund   → +amount on accountId
+ *   reimbursement → +amount on accountId (money owed to you, paid back)
  *   expense  → −amount on accountId
  *   transfer → −amount on accountId, +(toAmount ?? amount) on toAccountId
  *
@@ -14,7 +15,7 @@ import type { Account, Transaction } from '@/types/domain'
 export function effectOnAccount(tx: Transaction, accountId: string): number {
   let delta = 0
   if (tx.accountId === accountId) {
-    if (tx.type === 'income' || tx.type === 'refund') delta += tx.amount
+    if (tx.type === 'income' || tx.type === 'refund' || tx.type === 'reimbursement') delta += tx.amount
     else delta -= tx.amount
   }
   if (tx.type === 'transfer' && tx.toAccountId === accountId) {

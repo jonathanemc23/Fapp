@@ -5,12 +5,14 @@ import type {
   Category,
   CreditCardDetails,
   ExchangeRate,
+  Person,
+  Receivable,
   GoalContribution,
   SavingsGoal,
   SettingRow,
   Transaction,
 } from '@/types/domain'
-import { SCHEMA_V1, SCHEMA_V3 } from './schema'
+import { SCHEMA_V1, SCHEMA_V3, SCHEMA_V7 } from './schema'
 import { defaultCategories } from './seed'
 import { upgradeToV2 } from './migrations/v2'
 import { upgradeToV3 } from './migrations/v3'
@@ -28,6 +30,8 @@ export class FappDB extends Dexie {
   goalContributions!: EntityTable<GoalContribution, 'id'>
   exchangeRates!: EntityTable<ExchangeRate, 'id'>
   settings!: EntityTable<SettingRow, 'key'>
+  people!: EntityTable<Person, 'id'>
+  receivables!: EntityTable<Receivable, 'id'>
 
   constructor(name = 'fapp') {
     super(name)
@@ -42,6 +46,8 @@ export class FappDB extends Dexie {
     this.version(5).stores(SCHEMA_V3).upgrade(upgradeToV5)
     // v6: conditional fields (showIf); ride apps get "For someone else" → "Who was it for?".
     this.version(6).stores(SCHEMA_V3).upgrade(upgradeToV6)
+    // v7: shared expenses and reimbursements (new tables and index only; existing data unchanged).
+    this.version(7).stores(SCHEMA_V7)
     // Runs once, inside the transaction that creates the database.
     this.on('populate', (tx) => {
       tx.table('categories').bulkAdd(defaultCategories())

@@ -14,6 +14,8 @@ Fapp is a personal finance app that runs as a Progressive Web App. It works offl
 - Cuentas: multiple accounts (cash, checking, savings, wallet, credit card, other) in COP, USD or EUR, with balances computed from the opening balance and movements.
 - Categories: 16 main categories with 36 default subcategories (names follow the app language until you rename them); add, edit, move or deactivate subcategories, plus create, edit, icon, color and deactivate.
 - Custom fields per category or subcategory (Text, Number, List, Yes/No, Date; required or optional), filled in when recording, shown in Activity and searchable. A field can appear only when another answer is chosen (e.g. "Who was it for?" after "For someone else: Yes"). Taxi & ride apps comes with Provider, Vehicle type and For someone else.
+- Shared expenses: split an expense with one or more people; each person's part is tracked under More → Reimbursements (full or partial payments, or close the rest as assumed or forgiven). Reports count only your share, and reimbursements are recovered money, not income.
+- Transfers between accounts; paying a credit card is a transfer to the card, so it is never counted as a second expense.
 - Estadísticas: income vs. expenses per month, monthly summary table, breakdown by category.
 - Settings: language (English/Español), light/dark/system mode, color theme, primary currency, persistent-storage status, JSON export.
 - PWA: installable, offline after the first visit, update banner.

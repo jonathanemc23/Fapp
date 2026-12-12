@@ -21,4 +21,12 @@ export const SCHEMA_V3 = {
   categories: 'id, kind, sortOrder, parentId',
 } as const
 
-export const CURRENT_SCHEMA_VERSION = 6
+/** v7: shared expenses. People, amounts owed per expense, and reimbursements linked by receivableId. */
+export const SCHEMA_V7 = {
+  ...SCHEMA_V3,
+  transactions: 'id, date, type, accountId, toAccountId, categoryId, [accountId+date], updatedAt, receivableId',
+  people: 'id, name',
+  receivables: 'id, transactionId, personId',
+} as const
+
+export const CURRENT_SCHEMA_VERSION = 7

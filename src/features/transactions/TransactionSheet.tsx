@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
-import { Trash2, TriangleAlert, Wallet } from 'lucide-react'
+import { ArrowRight, Trash2, TriangleAlert, Wallet } from 'lucide-react'
 import { Sheet } from '@/components/ui/drawer'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Select, Textarea } from '@/components/ui/input'
@@ -9,7 +10,11 @@ import { AmountInput } from '@/components/common/AmountInput'
 import { ConfirmSheet } from '@/components/common/ConfirmSheet'
 import { EmptyState } from '@/components/common/EmptyState'
 import { IconBadge } from '@/components/common/icons'
-import { useAccounts, useCategories } from '@/hooks/useData'
+import { useAccounts, useCategories, usePeople } from '@/hooks/useData'
+import { db } from '@/db/database'
+import { MoneyField } from '@/components/common/MoneyField'
+import { SplitEditor, type SplitRow } from './SplitEditor'
+import { receivableInfo } from '@/services/shared/receivables'
 import { useToast } from '@/app/ToastProvider'
 import { toUserMessage } from '@/db/errors'
 import { deleteTransaction, saveTransaction } from '@/services/transactions/transactionService'
@@ -22,7 +27,7 @@ import { cn } from '@/utils/cn'
 import { t } from '@/i18n'
 import { categoryName } from '@/i18n/names'
 
-type Kind = 'expense' | 'income'
+type Kind = 'expense' | 'income' | 'transfer'
 
 /** Remembers the last account used, so quick entry needs one tap less. Not financial data. */
 const LAST_ACCOUNT_KEY = 'fapp:lastAccountId'
@@ -45,7 +50,25 @@ export function TransactionSheet({
 
   // The id is fixed when the sheet opens, so a repeated "Guardar" can never create a duplicate.
   const [id] = useState(() => edit?.id ?? newId())
-  const [type, setType] = useState<Kind>(edit?.type === 'income' ? 'income' : 'expense')
+  const [type, setType] = useState<Kind>(edit?.type === 'income' || edit?.type === 'transfer' ? edit.type : 'expense')
+  const [toAccountId, setToAccountId] = useState<string | null>(edit?.toAccountId ?? null)
+  const [toAmount, setToAmount] = useState<number | null>(edit?.toAmount ?? null)
+  const people = usePeople()
+  // Shares of an expense being edited, with what each person already paid back.
+  const savedShares = useLiveQuery(async () => {
+    if (!edit) return []
+    const rs = await db.receivables.where('transactionId').equals(edit.id).toArray()
+    return Promise.all(rs.map(async (r) => ({ r, paid: receivableInfo(r, await db.transactions.where('receivableId').equals(r.id).toArray()).paid, name: (await db.people.get(r.personId))?.name ?? '' })))
+  }, [edit?.id])
+  const [splitOn, setSplitOn] = useState(false)
+  const [splitRows, setSplitRows] = useState<SplitRow[]>([])
+  const [splitLoaded, setSplitLoaded] = useState(!edit)
+  useEffect(() => {
+    if (splitLoaded || !savedShares) return
+    setSplitRows(savedShares.map((s) => ({ key: s.r.id, personId: s.r.personId, name: s.name, amount: s.r.amount, paid: s.paid })))
+    setSplitOn(savedShares.length > 0)
+    setSplitLoaded(true)
+  }, [savedShares, splitLoaded])
   const [amount, setAmount] = useState<number | null>(edit?.amount ?? null)
   const [categoryId, setCategoryId] = useState<string | null>(edit?.categoryId ?? null)
   const [accountId, setAccountId] = useState<string | null>(edit?.accountId ?? defaultAccountId ?? localStorage.getItem(LAST_ACCOUNT_KEY))
@@ -99,25 +122,47 @@ export function TransactionSheet({
       : date > todayISO()
         ? t('sheet.futureDate')
         : null
-  const canSave = !!amount && amount > 0 && !!categoryId && !!selectedAccountId && !!date && !missingRequired && !saving
+  const toAccount = usableAccounts.find((a) => a.id === toAccountId && a.id !== selectedAccountId)
+  const crossCurrency = !!toAccount && toAccount.currency !== currency
+  const splitTotal = splitRows.reduce((s, r) => s + (r.amount ?? 0), 0)
+  const splitIncomplete = type === 'expense' && splitOn && splitRows.some((r) => !r.name.trim() || !r.amount)
+  const splitTooMuch = type === 'expense' && splitOn && splitTotal > (amount ?? 0)
+  const canSave =
+    !!amount && amount > 0 && !!selectedAccountId && !!date && !saving &&
+    (type === 'transfer'
+      ? !!toAccount && (!crossCurrency || (!!toAmount && toAmount > 0))
+      : !!categoryId && !missingRequired && splitLoaded && !splitIncomplete && !splitTooMuch)
 
   async function handleSave() {
     if (!canSave) return
     setSaving(true)
     try {
-      await saveTransaction({
-        id,
-        type,
-        amount: amount!,
-        accountId: selectedAccountId!,
-        categoryId,
-        date,
-        description,
-        notes: showNotes ? notes : '',
-        attributes: Object.fromEntries(Object.entries(attributes).filter(([k]) => shownFields.some((f) => f.id === k))),
-      })
+      const hadShares = (savedShares?.length ?? 0) > 0
+      // Undefined leaves shares alone; an empty list removes them.
+      const shares =
+        type === 'expense' && splitOn
+          ? splitRows.map((r) => ({ personId: r.personId, name: r.name.trim(), amount: r.amount! }))
+          : hadShares
+            ? []
+            : undefined
+      await saveTransaction(
+        type === 'transfer'
+          ? { id, type, amount: amount!, accountId: selectedAccountId!, toAccountId: toAccount!.id, toAmount: crossCurrency ? toAmount : null, date, description, notes: showNotes ? notes : '' }
+          : {
+              id,
+              type,
+              amount: amount!,
+              accountId: selectedAccountId!,
+              categoryId,
+              date,
+              description,
+              notes: showNotes ? notes : '',
+              attributes: Object.fromEntries(Object.entries(attributes).filter(([k]) => shownFields.some((f) => f.id === k))),
+            },
+        { shares },
+      )
       localStorage.setItem(LAST_ACCOUNT_KEY, selectedAccountId!)
-      toast(edit ? t('sheet.updated') : type === 'income' ? t('sheet.savedIncome') : t('sheet.savedExpense'))
+      toast(edit ? t('sheet.updated') : type === 'income' ? t('sheet.savedIncome') : type === 'transfer' ? t('sheet.savedTransfer') : t('sheet.savedExpense'))
       onOpenChange(false)
     } catch (e) {
       toast(toUserMessage(e), 'error')
@@ -138,7 +183,7 @@ export function TransactionSheet({
   }
 
   const noAccounts = accounts !== undefined && usableAccounts.length === 0
-  const readOnlyType = edit && (edit.type === 'transfer' || edit.type === 'refund')
+  const readOnlyType = edit && (edit.type === 'refund' || edit.type === 'reimbursement')
 
   return (
     <>
@@ -178,7 +223,20 @@ export function TransactionSheet({
             }
           />
         ) : readOnlyType ? (
-          <p className="py-6 text-sm text-muted">{t('sheet.phase2Only')}</p>
+          <div className="space-y-4 py-6">
+            <p className="text-sm text-muted">{edit?.type === 'reimbursement' ? t('sheet.reimbursementReadOnly') : t('sheet.refundReadOnly')}</p>
+            {edit?.type === 'reimbursement' && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  onOpenChange(false)
+                  navigate(`/mas/reembolsos?r=${edit.receivableId ?? ''}`)
+                }}
+              >
+                {t('sheet.openReimbursements')}
+              </Button>
+            )}
+          </div>
         ) : (
           <div className="space-y-5 pb-2">
             <Segmented
@@ -190,11 +248,52 @@ export function TransactionSheet({
               options={[
                 { value: 'expense', label: t('sheet.expense'), activeClass: 'text-negative' },
                 { value: 'income', label: t('sheet.income'), activeClass: 'text-positive' },
+                { value: 'transfer', label: t('sheet.transfer') },
               ]}
             />
 
-            <AmountInput value={amount} onChange={setAmount} currency={currency} tone={type} className="py-2" />
+            <AmountInput value={amount} onChange={setAmount} currency={currency} tone={type === 'transfer' ? undefined : type} className="py-2" />
 
+            {type === 'transfer' ? (
+              <div className="space-y-3">
+                <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
+                  <Field label={t('sheet.from')} htmlFor="tx-from">
+                    <Select id="tx-from" value={selectedAccountId ?? ''} onChange={(e) => setAccountId(e.target.value)}>
+                      {usableAccounts.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name}
+                          {a.currency !== 'COP' ? ` (${a.currency})` : ''}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <ArrowRight className="mb-4 size-4 text-muted" />
+                  <Field label={t('sheet.to')} htmlFor="tx-to">
+                    <Select id="tx-to" value={toAccount?.id ?? ''} onChange={(e) => setToAccountId(e.target.value || null)}>
+                      <option value="">—</option>
+                      {usableAccounts
+                        .filter((a) => a.id !== selectedAccountId)
+                        .map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.name}
+                            {a.currency !== 'COP' ? ` (${a.currency})` : ''}
+                          </option>
+                        ))}
+                    </Select>
+                  </Field>
+                </div>
+                {crossCurrency && (
+                  <Field label={t('sheet.toAmount', { currency: toAccount!.currency })} htmlFor="tx-toamount">
+                    <MoneyField id="tx-toamount" value={toAmount} onChange={setToAmount} currency={toAccount!.currency} />
+                  </Field>
+                )}
+                <p className="text-xs text-muted">{t('sheet.transferHint')}</p>
+                <Field label={t('sheet.date')} htmlFor="tx-date">
+                  <Input id="tx-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+                </Field>
+              </div>
+            ) : (
+            <>
             <div>
               <p className="mb-2 text-[13px] font-medium text-muted">{t('sheet.category')}</p>
               <div className="grid grid-cols-4 gap-2">
@@ -239,6 +338,11 @@ export function TransactionSheet({
 
             {shownFields.length > 0 && <AttributeFields fields={shownFields} values={attributes} onChange={setAttr} />}
 
+            {type === 'expense' && (
+              <SplitEditor on={splitOn} onToggle={setSplitOn} rows={splitRows} onRows={setSplitRows} total={amount} currency={currency} people={people ?? []} />
+            )}
+            {splitIncomplete && <p className="-mt-2 text-xs text-warning">{t('split.incomplete')}</p>}
+
             <div className="grid grid-cols-2 gap-3">
               <Field label={t('sheet.account')} htmlFor="tx-account">
                 <Select id="tx-account" value={selectedAccountId ?? ''} onChange={(e) => {
@@ -258,6 +362,8 @@ export function TransactionSheet({
                 <Input id="tx-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
               </Field>
             </div>
+            </>
+            )}
             {dateNote && (
               <p className="-mt-2 flex items-start gap-1.5 text-xs text-warning" role="status">
                 <TriangleAlert className="mt-px size-3.5 shrink-0" />
@@ -270,7 +376,7 @@ export function TransactionSheet({
                 id="tx-desc"
                 value={description}
                 maxLength={120}
-                placeholder={type === 'income' ? t('sheet.descIncome') : t('sheet.descExpense')}
+                placeholder={type === 'income' ? t('sheet.descIncome') : type === 'transfer' ? t('sheet.descTransfer') : t('sheet.descExpense')}
                 onChange={(e) => setDescription(e.target.value)}
                 enterKeyHint="done"
                 onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}

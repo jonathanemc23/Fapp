@@ -72,8 +72,10 @@ export interface Category {
  * expense  – money out, counted as expense (a credit card purchase is an expense on the card account)
  * transfer – money moved between own accounts (incl. credit card payments); never income or expense
  * refund   – money returned for an earlier expense; reduces expenses of its category
+ * reimbursement – money someone paid back for their part of a shared expense (`receivableId`);
+ *            recovers an amount owed to you, so it is never income and never reduces an expense by itself
  */
-export type TransactionType = 'income' | 'expense' | 'transfer' | 'refund'
+export type TransactionType = 'income' | 'expense' | 'transfer' | 'refund' | 'reimbursement'
 
 export interface Transaction {
   id: string
@@ -96,6 +98,8 @@ export interface Transaction {
   refundOfId: string | null
   /** Values of the category's custom fields, keyed by field id. */
   attributes?: Record<string, AttributeValue>
+  /** Reimbursements only: the amount owed that this payment recovers. */
+  receivableId?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -165,4 +169,34 @@ export interface SettingsMap {
 export interface SettingRow {
   key: keyof SettingsMap
   value: unknown
+}
+
+/** Someone you share expenses with. */
+export interface Person {
+  id: string
+  name: string
+  createdAt: string
+  updatedAt: string
+}
+
+/** How an amount owed to you was closed without being paid in full. */
+export type ReceivableClosure = 'assumed' | 'forgiven'
+
+/**
+ * The part of an expense that belongs to another person ("Ana owes me 20,000 of this dinner").
+ * Payments are `reimbursement` transactions pointing here. The expense itself is never changed:
+ * reports count only your share (amount minus what others owe or paid).
+ */
+export interface Receivable {
+  id: string
+  transactionId: string
+  personId: string
+  /** Minor units of `currency` (the expense's currency). */
+  amount: number
+  currency: CurrencyCode
+  /** Set when the rest was taken on as your own expense or forgiven; null while open. */
+  closedAs: ReceivableClosure | null
+  closedAt: string | null
+  createdAt: string
+  updatedAt: string
 }

@@ -3,7 +3,7 @@ import { PageHeader, Panel, Section } from '@/components/layout/PageHeader'
 import { PeriodPicker, initialPeriod, type PeriodState } from '@/components/common/PeriodPicker'
 import { Segmented } from '@/components/ui/segmented'
 import { useSettings } from '@/app/SettingsProvider'
-import { useCategories, useCategoryMap, useExchangeRates, useTransactions } from '@/hooks/useData'
+import { useCategories, useCategoryMap, useExchangeRates, useReportTransactions, useTransactions } from '@/hooks/useData'
 import { attributeBreakdowns, breakdownForParent, incomeByCategory, monthlySeries, periodTotals, rollUpToParent, spendingByCategory } from '@/services/finance'
 import { CategoryBreakdown } from '@/features/dashboard/CategoryBreakdown'
 import { MonthlyChart } from '@/features/dashboard/MonthlyChart'
@@ -15,7 +15,8 @@ import { FieldBreakdownCard } from './FieldBreakdownCard'
 
 export function StatsPage() {
   const { primaryCurrency: cur } = useSettings()
-  const txs = useTransactions()
+  // Shared expenses count only your share here.
+  const txs = useReportTransactions(useTransactions())
   const rates = useExchangeRates()
   const catMap = useCategoryMap(useCategories())
   const [period, setPeriod] = useState<PeriodState>(() => initialPeriod('last_6'))

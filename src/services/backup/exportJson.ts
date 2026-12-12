@@ -27,6 +27,8 @@ export async function buildBackup() {
       goalContributions: await db.goalContributions.toArray(),
       exchangeRates: await db.exchangeRates.toArray(),
       settings: await db.settings.toArray(),
+      people: await db.people.toArray(),
+      receivables: await db.receivables.toArray(),
     },
   }))
 }

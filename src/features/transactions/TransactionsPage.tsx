@@ -12,6 +12,7 @@ import { useAccountMap, useAccounts, useCategories, useCategoryMap, useTransacti
 import type { Transaction, TransactionType } from '@/types/domain'
 import { formatDayHeading } from '@/utils/dates'
 import { TransactionRow } from './TransactionRow'
+import { useSharingLabels } from './useSharing'
 import { attributeSummary } from '@/i18n/fields'
 import { fieldsFor } from '@/services/categories/fields'
 import { t as tr } from '@/i18n'
@@ -39,6 +40,7 @@ export function TransactionsPage() {
 
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState<Filters>({ ...EMPTY, accountId: params.get('cuenta') ?? '' })
+  const sharing = useSharingLabels()
   const [draft, setDraft] = useState<Filters>(filters)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const activeCount = (Object.keys(EMPTY) as Array<keyof Filters>).filter((k) => k !== 'sort' && filters[k] !== EMPTY[k]).length
@@ -54,7 +56,7 @@ export function TransactionsPage() {
       if (filters.to && t.date > filters.to) return false
       if (q) {
         const cat = catMap.get(t.categoryId ?? '')
-        const hay = [t.description, t.notes, cat ? categoryPath(cat, catMap) : '', cat?.name, accMap.get(t.accountId)?.name, attributeSummary(t.attributes, fieldsFor(cat, catMap))]
+        const hay = [t.description, t.notes, cat ? categoryPath(cat, catMap) : '', cat?.name, accMap.get(t.accountId)?.name, attributeSummary(t.attributes, fieldsFor(cat, catMap)), sharing.title(t), sharing.shared(t)]
           .join(' ')
           .toLocaleLowerCase()
         if (!hay.includes(q)) return false
@@ -66,7 +68,7 @@ export function TransactionsPage() {
     if (s === 'amount_desc') out.sort((a, b) => b.amount - a.amount)
     if (s === 'amount_asc') out.sort((a, b) => a.amount - b.amount)
     return out
-  }, [txs, filters, query, catMap, accMap])
+  }, [txs, filters, query, catMap, accMap, sharing])
 
   const groups = useMemo(() => {
     if (!filtered) return []
@@ -137,6 +139,8 @@ export function TransactionsPage() {
                       account={accMap.get(t.accountId)}
                       toAccount={accMap.get(t.toAccountId ?? '')}
                       onClick={() => openSheet({ edit: t })}
+                      label={sharing.title(t)}
+                      shared={sharing.shared(t)}
                     />
                   ))}
                 </Panel>
@@ -177,6 +181,7 @@ export function TransactionsPage() {
               <option value="income">{tr('tx.types.income')}</option>
               <option value="transfer">{tr('tx.types.transfer')}</option>
               <option value="refund">{tr('tx.types.refund')}</option>
+              <option value="reimbursement">{tr('tx.types.reimbursement')}</option>
             </Select>
           </Field>
           <Field label={tr('tx.account')} htmlFor="f-acc">

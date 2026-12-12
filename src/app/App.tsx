@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { ReimbursementsPage } from '@/features/reimbursements/ReimbursementsPage'
 import { HashRouter, Route, Routes } from 'react-router-dom'
 import { AppShell } from '@/components/layout/AppShell'
 import { SettingsProvider } from './SettingsProvider'
@@ -32,6 +33,7 @@ export function App() {
                 <Route path="mas/cuentas" element={<AccountsPage />} />
                 <Route path="mas/categorias" element={<CategoriesPage />} />
                 <Route path="mas/ajustes" element={<SettingsPage />} />
+                <Route path="mas/reembolsos" element={<ReimbursementsPage />} />
                 <Route path="mas/instalar" element={<InstallPage />} />
                 <Route path="*" element={<DashboardPage />} />
               </Route>

@@ -6,6 +6,7 @@ import { isValidISODate } from '@/utils/dates'
 import { nowISO } from '@/utils/ids'
 import { MAX_MINOR } from '@/utils/money'
 import { cleanAttributes } from '@/services/categories/fields'
+import { syncShares, type ShareInput } from '@/services/shared/sharedService'
 
 export const transactionInputSchema = z.object({
   id: z.uuid(),
@@ -29,6 +30,7 @@ const CATEGORY_KIND: Record<TransactionType, 'income' | 'expense' | null> = {
   expense: 'expense',
   refund: 'expense',
   transfer: null,
+  reimbursement: null,
 }
 
 /**
@@ -37,13 +39,14 @@ const CATEGORY_KIND: Record<TransactionType, 'income' | 'expense' | null> = {
  * The id comes from the caller (generated when the form opens): saving twice
  * with the same id updates the record instead of creating a duplicate.
  */
-export async function saveTransaction(input: TransactionInput): Promise<Transaction> {
+export async function saveTransaction(input: TransactionInput, opts: { shares?: ShareInput[] } = {}): Promise<Transaction> {
   const parsed = transactionInputSchema.safeParse(input)
   if (!parsed.success) throw new AppError('err.invalidTx')
   const data = parsed.data
 
-  return db.transaction('rw', db.transactions, db.accounts, db.categories, async () => {
+  return db.transaction('rw', [db.transactions, db.accounts, db.categories, db.people, db.receivables], async () => {
     const existing = await db.transactions.get(data.id)
+    if (existing?.type === 'reimbursement') throw new AppError('err.invalidTx')
     const account = await db.accounts.get(data.accountId)
     if (!account) throw new AppError('err.accountMissing')
     if (!account.isActive && existing?.accountId !== account.id)
@@ -100,10 +103,24 @@ export async function saveTransaction(input: TransactionInput): Promise<Transact
       updatedAt: now,
     }
     await db.transactions.put(tx)
+    // Shares are checked against the saved expense in the same transaction: all or nothing.
+    await syncShares(tx, opts.shares)
     return tx
   })
 }
 
+/**
+ * Deletes a movement. An expense whose shares already received payments can't be deleted
+ * (the payments must stay traceable to it); otherwise its shares go with it.
+ * Deleting a reimbursement makes that amount owed again.
+ */
 export async function deleteTransaction(id: string): Promise<void> {
-  await db.transactions.delete(id)
+  await db.transaction('rw', [db.transactions, db.receivables], async () => {
+    const shares = await db.receivables.where('transactionId').equals(id).toArray()
+    for (const r of shares) {
+      if ((await db.transactions.where('receivableId').equals(r.id).count()) > 0) throw new AppError('err.hasReimbursements')
+    }
+    await db.receivables.bulkDelete(shares.map((r) => r.id))
+    await db.transactions.delete(id)
+  })
 }

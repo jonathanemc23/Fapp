@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { db } from '@/db/database'
 import { accountsRepo, categoriesRepo, transactionsRepo } from '@/db/repositories'
 import { accountBalances } from '@/services/finance'
+import { withOwnShare } from '@/services/shared/receivables'
 import type { Account, Category, ExchangeRate, Transaction } from '@/types/domain'
 
 /**
@@ -35,4 +36,21 @@ export function useCategoryMap(categories?: Category[]) {
 
 export function useAccountMap(accounts?: Account[]) {
   return useMemo(() => new Map((accounts ?? []).map((a) => [a.id, a])), [accounts])
+}
+
+export function usePeople() {
+  return useLiveQuery(() => db.people.orderBy('name').toArray(), [])
+}
+
+export function useReceivables() {
+  return useLiveQuery(() => db.receivables.toArray(), [])
+}
+
+/**
+ * Transactions as reports should count them: shared expenses reduced to your own share.
+ * Use the raw list (useTransactions) for balances and the activity list.
+ */
+export function useReportTransactions(txs?: Transaction[]) {
+  const receivables = useReceivables()
+  return useMemo(() => (txs && receivables ? withOwnShare(txs, receivables) : undefined), [txs, receivables])
 }
