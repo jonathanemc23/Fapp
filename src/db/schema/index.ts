@@ -21,4 +21,4 @@ export const SCHEMA_V3 = {
   categories: 'id, kind, sortOrder, parentId',
 } as const
 
-export const CURRENT_SCHEMA_VERSION = 3
+export const CURRENT_SCHEMA_VERSION = 4

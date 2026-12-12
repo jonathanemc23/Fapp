@@ -87,6 +87,7 @@ export function CategoriesPage() {
         edit={sheet.edit}
         defaultKind={kind}
         defaultParentId={sheet.parentId}
+        defaultColor={categories?.find((c) => c.id === sheet.parentId)?.color}
         onOpenChange={(o) => setSheet((s) => ({ ...s, open: o }))}
       />
     </>

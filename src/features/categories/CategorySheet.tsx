@@ -23,12 +23,14 @@ export function CategorySheet({
   edit,
   defaultKind,
   defaultParentId,
+  defaultColor,
 }: {
   open: boolean
   onOpenChange: (o: boolean) => void
   edit?: Category
   defaultKind: CategoryKind
   defaultParentId?: string
+  defaultColor?: string
 }) {
   const categories = useCategories()
   const toast = useToast()
@@ -37,7 +39,7 @@ export function CategorySheet({
   const [name, setName] = useState(originalName)
   const [kind, setKind] = useState<CategoryKind>(edit?.kind ?? defaultKind)
   const [icon, setIcon] = useState(edit?.icon ?? 'ellipsis')
-  const [color, setColor] = useState(edit?.color ?? '#6366f1')
+  const [color, setColor] = useState(edit?.color ?? defaultColor ?? '#6366f1')
   const [isActive, setIsActive] = useState(edit?.isActive ?? true)
   const [parentId, setParentId] = useState<string>(edit?.parentId ?? defaultParentId ?? '')
   const hasChildren = !!edit && !!categories?.some((c) => c.parentId === edit.id)

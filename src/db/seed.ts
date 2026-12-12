@@ -28,65 +28,93 @@ export const INCOME_SEED: Seed[] = [
 
 type SubSeed = [systemKey: string, spanishName: string, icon: string]
 
+/** Icons the v3 defaults used, so v4 only updates icons the user never changed. */
+export const V3_SUB_ICONS: Record<string, string> = {
+  utilities: 'zap',
+  groceries: 'shopping-bag',
+  delivery: 'bus',
+  public_transport: 'bus',
+  taxi_apps: 'car',
+  parking_tolls: 'receipt',
+  doctor: 'heart-pulse',
+  pharmacy: 'receipt',
+  health_insurance: 'heart-pulse',
+  movies_events: 'film',
+  outings: 'music',
+  home_goods: 'house',
+  streaming: 'film',
+  tuition: 'graduation-cap',
+  courses: 'laptop',
+  flights: 'plane',
+  lodging: 'house',
+  travel_activities: 'sparkles',
+  haircut: 'sparkles',
+  beauty: 'sparkles',
+  dividends: 'trending-up',
+  interest: 'piggy-bank',
+}
+
 /** Default subcategories by parent systemKey. They take their parent's colour. */
 export const SUBCATEGORY_SEED: Record<string, SubSeed[]> = {
   housing: [
     ['rent', 'Arriendo', 'house'],
-    ['utilities', 'Servicios públicos', 'zap'],
+    ['utilities', 'Servicios públicos', 'lightbulb'],
     ['internet_phone', 'Internet y celular', 'wifi'],
     ['home_maintenance', 'Mantenimiento', 'wrench'],
   ],
   food: [
-    ['groceries', 'Mercado', 'shopping-bag'],
+    ['groceries', 'Mercado', 'shopping-cart'],
     ['restaurants', 'Restaurantes', 'utensils'],
     ['coffee_snacks', 'Café y snacks', 'coffee'],
-    ['delivery', 'Domicilios', 'bus'],
+    ['delivery', 'Domicilios', 'package'],
   ],
   transport: [
     ['fuel', 'Gasolina', 'fuel'],
-    ['public_transport', 'Transporte público', 'bus'],
-    ['taxi_apps', 'Taxi y apps', 'car'],
-    ['parking_tolls', 'Parqueadero y peajes', 'receipt'],
+    ['public_transport', 'Transporte público', 'bus-front'],
+    ['taxi_apps', 'Taxi y apps', 'car-taxi-front'],
+    ['parking_tolls', 'Parqueadero y peajes', 'square-parking'],
+    ['motorcycle', 'Moto', 'motorbike'],
+    ['vehicle_maintenance', 'Mantenimiento del vehículo', 'wrench'],
   ],
   health: [
-    ['doctor', 'Citas médicas', 'heart-pulse'],
-    ['pharmacy', 'Farmacia', 'receipt'],
-    ['health_insurance', 'Seguro de salud', 'heart-pulse'],
+    ['doctor', 'Citas médicas', 'stethoscope'],
+    ['pharmacy', 'Farmacia', 'pill'],
+    ['health_insurance', 'Seguro de salud', 'shield'],
     ['gym', 'Gimnasio', 'dumbbell'],
   ],
   entertainment: [
-    ['movies_events', 'Cine y eventos', 'film'],
+    ['movies_events', 'Cine y eventos', 'ticket'],
     ['games', 'Juegos', 'gamepad-2'],
-    ['outings', 'Salidas', 'music'],
+    ['outings', 'Salidas', 'party-popper'],
   ],
   shopping: [
     ['clothing', 'Ropa', 'shirt'],
     ['electronics', 'Tecnología', 'smartphone'],
-    ['home_goods', 'Hogar', 'house'],
+    ['home_goods', 'Hogar', 'sofa'],
     ['gifts', 'Regalos', 'gift'],
   ],
   subscriptions: [
-    ['streaming', 'Streaming', 'film'],
+    ['streaming', 'Streaming', 'tv'],
     ['software', 'Software y apps', 'laptop'],
   ],
   education: [
-    ['tuition', 'Matrícula', 'graduation-cap'],
-    ['courses', 'Cursos', 'laptop'],
+    ['tuition', 'Matrícula', 'school'],
+    ['courses', 'Cursos', 'notebook-pen'],
     ['books', 'Libros', 'book'],
   ],
   travel: [
-    ['flights', 'Vuelos', 'plane'],
-    ['lodging', 'Alojamiento', 'house'],
-    ['travel_activities', 'Actividades', 'sparkles'],
+    ['flights', 'Vuelos', 'plane-takeoff'],
+    ['lodging', 'Alojamiento', 'hotel'],
+    ['travel_activities', 'Actividades', 'map'],
   ],
   personal_care: [
-    ['haircut', 'Peluquería', 'sparkles'],
-    ['beauty', 'Belleza y cuidado', 'sparkles'],
+    ['haircut', 'Peluquería', 'scissors'],
+    ['beauty', 'Belleza y cuidado', 'spray-can'],
   ],
   salary: [['bonus', 'Bonificaciones', 'gift']],
   investments: [
-    ['dividends', 'Dividendos', 'trending-up'],
-    ['interest', 'Intereses', 'piggy-bank'],
+    ['dividends', 'Dividendos', 'chart-line'],
+    ['interest', 'Intereses', 'percent'],
   ],
 }
 

@@ -7,7 +7,7 @@ import { buildBackup } from '@/services/backup/exportJson'
 import { AppError } from '@/db/errors'
 import { deleteCategory, saveCategory } from '@/services/categories/categoryService'
 import Dexie from 'dexie'
-import { SCHEMA_V1 } from '@/db/schema'
+import { SCHEMA_V1, SCHEMA_V3 } from '@/db/schema'
 
 async function reset() {
   await db.delete()
@@ -63,7 +63,7 @@ describe('database', () => {
 
     const v3 = new FappDB(name)
     await v3.open()
-    expect(v3.verno).toBe(3)
+    expect(v3.verno).toBe(4)
     const cats = await v3.categories.toArray()
     const byId = (id: string) => cats.find((c) => c.id === id)
     expect(byId('a')).toMatchObject({ systemKey: 'food', parentId: null, name: 'Alimentación' })
@@ -140,6 +140,32 @@ describe('database', () => {
     expect(await db.accounts.count()).toBe(1)
   })
 
+  it('migrates v3 → v4: new icons only where untouched, adds new default subcategories', async () => {
+    const name = 'fapp-v4-test'
+    const old = new Dexie(name)
+    old.version(3).stores(SCHEMA_V3)
+    await old.open()
+    const base = { kind: 'expense', color: '#0ea5e9', isActive: true, createdAt: '', updatedAt: '' }
+    await old.table('categories').bulkAdd([
+      { ...base, id: 'tr', name: 'Transporte', systemKey: 'transport', parentId: null, icon: 'car', sortOrder: 0 },
+      { ...base, id: 'taxi', name: 'Taxi y apps', systemKey: 'taxi_apps', parentId: 'tr', icon: 'car', sortOrder: 0 },
+      { ...base, id: 'fuel', name: 'Gasolina', systemKey: 'fuel', parentId: 'tr', icon: 'fuel', sortOrder: 1 },
+      { ...base, id: 'bus', name: 'Bus', systemKey: 'public_transport', parentId: 'tr', icon: 'plane', sortOrder: 2 },
+    ])
+    old.close()
+    const db4 = new FappDB(name)
+    await db4.open()
+    const cats = await db4.categories.toArray()
+    const get = (id: string) => cats.find((c) => c.id === id)!
+    expect(get('taxi').icon).toBe('car-taxi-front') // default icon upgraded
+    expect(get('bus').icon).toBe('plane') // user's choice kept
+    expect(get('tr').icon).toBe('car') // main categories untouched
+    const added = cats.filter((c) => c.parentId === 'tr' && !['taxi', 'fuel', 'bus'].includes(c.id)).map((c) => c.systemKey).sort()
+    expect(added).toEqual(['motorcycle', 'parking_tolls', 'vehicle_maintenance'])
+    db4.close()
+    await Dexie.delete(name)
+  })
+
   it('creates, moves and protects subcategories', async () => {
     const cats = await db.categories.toArray()
     const food = cats.find((c) => c.systemKey === 'food')!
@@ -169,7 +195,7 @@ describe('database', () => {
     await saveTransaction({ id: crypto.randomUUID(), type: 'income', amount: 5_000_000, accountId: acc.id, categoryId: salary.id, date: '2026-12-01' })
     const b = await buildBackup()
     expect(b.format).toBe('fapp-backup')
-    expect(b.schemaVersion).toBe(3)
+    expect(b.schemaVersion).toBe(4)
     expect(b.data.accounts).toHaveLength(1)
     expect(b.data.transactions).toHaveLength(1)
     expect(b.data.categories.filter((c) => !c.parentId)).toHaveLength(16)
